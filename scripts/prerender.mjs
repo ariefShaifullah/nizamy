@@ -26,6 +26,37 @@ const routes = [
             h1: 'Kalkulator Waris Islam — Hitung Pembagian Harta Waris Faraidh Akurat',
             p1: 'NIZAMY menyediakan kalkulator waris Islam (faraidh) terlengkap berdasarkan Al-Quran, As-Sunnah, dan Kompilasi Hukum Islam (KHI). Hitung pembagian harta waris secara akurat dan transparan sesuai dalil syar\'i — sehingga setiap ahli waris mendapatkan haknya dengan benar.',
             p2: 'Kalkulator waris kami mendukung perhitungan kompleks meliputi hajb (penghalang), \'aul (pengurangan), radd (kembali ke furudh), musytarakah, dan kasus khusus seperti umariyyatain. Cocok untuk keluarga muslim yang ingin memastikan pembagian harta warisan sesuai syariat.',
+            p3: 'Fitur unggulan lainnya meliputi <a href="/zakat/" class="text-teal-600 hover:underline">Kalkulator Zakat</a> untuk melengkapi pembersihan harta Anda, <a href="/hafalan/" class="text-teal-600 hover:underline">Hafalan Quran Tracker</a>, dan cek instrumen keuangan dengan <a href="/hede/" class="text-teal-600 hover:underline">Klinik Finansial</a>.',
+        },
+        schema: {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Kalkulator Waris Islam NIZAMY",
+            "url": "https://nizamy.com/faraidh/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any"
+        },
+        faqSchema: {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "Apa itu Faraidh atau Ilmu Waris Islam?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Faraidh (atau Ilmu Mawaris) adalah ilmu yang mempelajari tentang pembagian harta peninggalan seseorang setelah ia meninggal dunia, berdasarkan ketentuan yang telah ditetapkan dalam Al-Qur'an dan As-Sunnah."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Apakah hasil kalkulator ini akurat?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Kalkulator NIZAMY dirancang dengan cermat untuk mengikuti kaidah-kaidah fiqh waris mayoritas ulama (Jumhur Ulama). Hasilnya Insya Allah akurat untuk kasus-kasus umum."
+                    }
+                }
+            ]
         }
     },
     {
@@ -37,6 +68,37 @@ const routes = [
             h1: 'Kalkulator Zakat Online — Hitung Zakat Fitrah, Maal, Emas & Penghasilan',
             p1: 'Hitung zakat Anda secara akurat dengan kalkulator zakat NIZAMY. Dukungan lengkap untuk zakat fitrah, zakat maal, zakat penghasilan, zakat emas dan perak, zakat pertanian, serta zakat terhadap reksa dana dan investasi syariah.',
             p2: 'Kalkulator zakat kami menampilkan visualisasi pencapaian nisab secara real-time dan menghasilkan kwitansi digital dalam format PDF yang dapat dicetak. Semua perhitungan dilakukan di perangkat Anda — privasi terjamin, tanpa menyimpan data di server.',
+            p3: 'Jangan lupa untuk mengecek pembagian harta peninggalan Anda melalui <a href="/faraidh/" class="text-teal-600 hover:underline">Kalkulator Waris Islam</a> kami atau memastikan kehalalan produk dengan <a href="/scanner/" class="text-teal-600 hover:underline">Halal Scanner</a>.',
+        },
+        schema: {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Kalkulator Zakat NIZAMY",
+            "url": "https://nizamy.com/zakat/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any"
+        },
+        faqSchema: {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "Apa perbedaan Zakat Fitrah dan Zakat Maal?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Zakat Fitrah adalah zakat badan yang wajib dikeluarkan setiap Muslim di bulan Ramadhan (sebelum shalat Idul Fitri) untuk mensucikan diri. Zakat Maal adalah zakat harta yang wajib dikeluarkan apabila harta tersebut telah mencapai nisab (batas minimal) dan haul (kepemilikan 1 tahun)."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Apa itu Nisab dan Haul dalam Zakat?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Nisab adalah batas minimal jumlah harta yang menyebabkan harta tersebut wajib dizakati. Contoh: Nisab emas adalah 85 gram. Haul adalah batas waktu kepemilikan harta yang harus sudah berlalu selama satu tahun hijriyah."
+                    }
+                }
+            ]
         }
     },
     {
@@ -48,6 +110,15 @@ const routes = [
             h1: 'Hafalan Quran Tracker — SRS untuk Menghafal Al-Quran Lebih Efektif',
             p1: 'NIZAMY hadir dengan sistem hafalan Al-Quran yang menggunakan metode Spaced Repetition System (SRS). Jadwalkan review otomatis agar hafalan Anda kuat dan tidak lupa, sesuai prinsip "menguhari tiap ayat dan mengauthadinya".',
             p2: 'Fitur lengkap meliputi pelacatan level, streak harian, sistem XP dan badge, serta dukungan multi-profile untuk seluruh keluarga. Cocok untuk para profesional yang ingin menghafal Al-Quran secara konsisten meskipun sibuk.',
+            p3: 'Selain itu, baca Al-Quran langsung dari gadget Anda dengan fitur <a href="/mushaf/" class="text-teal-600 hover:underline">Mushaf Digital & Tajwid</a> dan catat amalan sehari-hari Anda dengan <a href="/amal/" class="text-teal-600 hover:underline">Amal Yaumi Tracker</a>.',
+        },
+        schema: {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Hafalan Quran Tracker NIZAMY",
+            "url": "https://nizamy.com/hafalan/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any"
         }
     },
     {
@@ -59,6 +130,15 @@ const routes = [
             h1: 'Mushaf Digital Al-Quran — Baca, Dengar Audio, dan Kamus Tajwid',
             p1: 'Baca Al-Quran secara digital lengkap dengan mushaf kami. Nikmati audio murottal per ayat atau per kata (word-by-word), terjemahan tafsir, serta analisis tajwid otomatis yang menampilkan hukum tiap huruf.',
             p2: 'Dengan rendering virtualisasi tinggi (react-virtuoso), gulirkan ribuan ayat tanpa lag. Fitur bedah kata memungkinkan Anda menjelajahi makna, transliterasi, dan makhraj huruf hanya dengan mengklik.',
+            p3: 'Padukan aktivitas tilawah Anda dengan <a href="/hafalan/" class="text-teal-600 hover:underline">Hafalan Quran Tracker</a> untuk menjaga murajaah, dan evaluasi amalan harian lainnya di <a href="/amal/" class="text-teal-600 hover:underline">Amal Yaumi Tracker</a>.'
+        },
+        schema: {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Mushaf Digital NIZAMY",
+            "url": "https://nizamy.com/mushaf/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any"
         }
     },
     {
@@ -70,6 +150,15 @@ const routes = [
             h1: 'HEDE — Audit Halal & Cek Riba pada Keuangan Syariah',
             p1: 'HEDE (Halal Economic Diagnostic Engine) adalah mesin diagnostik keuangan syariah yang membantu Anda mengaudit kesehatan ekonomi pribadi. Deteksi potensi riba, gharar, maysir, dan zulm di investasi, asuransi, pinjaman, dan transaksi sehari-hari.',
             p2: 'Dapatkan skor kepatuhan 0-100, tingkat risiko (Aman/Syubhat/Kritis), dan roadmap hijacking yang dipersonalisasi. Unduh template akad syariah dan panduan tathhir langsung dari aplikasi.',
+            p3: 'Pastikan pula perhitungan harta peninggalan keluarga bebas sengketa dengan <a href="/faraidh/" class="text-teal-600 hover:underline">Kalkulator Waris</a>, serta bersihkan harta Anda secara menyeluruh melalui <a href="/zakat/" class="text-teal-600 hover:underline">Kalkulator Zakat</a>.'
+        },
+        schema: {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "HEDE Klinik Finansial NIZAMY",
+            "url": "https://nizamy.com/hede/",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Any"
         }
     },
     {
@@ -168,16 +257,18 @@ routes.forEach(route => {
         `<meta property="twitter:description" content="${route.description}">`
     );
 
+    const trailingPath = route.path === '/' ? '/' : route.path + '/';
+
     // Replace canonical URL (using 's' flag for dotAll — the source HTML has newlines)
     html = html.replace(
         /<link rel="canonical" href=".*?">/s,
-        `<link rel="canonical" href="https://nizamy.com${route.path}" />`
+        `<link rel="canonical" href="https://nizamy.com${trailingPath}" />`
     );
 
     // Replace OG URL
     html = html.replace(
         /<meta property="og:url" content=".*?">/s,
-        `<meta property="og:url" content="https://nizamy.com${route.path}">`
+        `<meta property="og:url" content="https://nizamy.com${trailingPath}">`
     );
 
     // Replace OG image and Twitter image (point to real logo)
@@ -193,7 +284,7 @@ routes.forEach(route => {
     // Replace Twitter URL
     html = html.replace(
         /<meta property="twitter:url" content=".*?">/s,
-        `<meta property="twitter:url" content="https://nizamy.com${route.path}">`
+        `<meta property="twitter:url" content="https://nizamy.com${trailingPath}">`
     );
 
     // Inject unique, keyword-rich body content for SEO
@@ -204,10 +295,13 @@ routes.forEach(route => {
       <h1 class="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">${route.body.h1}</h1>
       <p class="text-lg md:text-xl mb-4 leading-relaxed">${route.body.p1}</p>
       <p class="text-lg md:text-xl mb-6 leading-relaxed">${route.body.p2}</p>
+      ${route.body.p3 ? `<p class="text-lg md:text-xl mb-6 leading-relaxed">${route.body.p3}</p>` : ''}
+      ${route.schema ? `<script type="application/ld+json">${JSON.stringify(route.schema)}</script>` : ''}
+      ${route.faqSchema ? `<script type="application/ld+json">${JSON.stringify(route.faqSchema)}</script>` : ''}
     </div>`;
         html = html.replace(
             /<!-- Static content for SEO and non-JS users -->[\s\S]*?<\/div>\s*<\/div>/,
-            `<!-- Static content for SEO and non-JS users --><!-- Replaced by prerender -->\n   ${bodyContent}\n   <div id="root-app">`
+            `<!-- Static content for SEO and non-JS users --><!-- Replaced by prerender -->\n   ${bodyContent}\n  </div>`
         );
     }
 

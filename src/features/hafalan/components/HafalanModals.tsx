@@ -79,8 +79,8 @@ export const HafalanTutorialModal: React.FC<{ onClose: () => void }> = ({
         >
           <FaTimes />
         </button>
-        <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center text-4xl mx-auto mb-3 backdrop-blur-md border border-white/30 animate-bounce-slow">
-          {current.icon}
+        <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-md border border-white/30 animate-bounce-slow p-2">
+          {current.icon.startsWith('/') ? <img src={current.icon} alt="" className="w-full h-full object-contain" /> : <span className="text-4xl">{current.icon}</span>}
         </div>
         <h3 className="text-xl font-bold text-white">{current.title}</h3>
       </div>
@@ -412,8 +412,8 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
               key={idx}
               className="bg-linear-to-r from-indigo-50 to-white dark:from-indigo-900/30 dark:to-slate-800 p-4 rounded-xl border border-indigo-100 dark:border-indigo-800 flex items-center gap-4 text-left shadow-sm transform hover:scale-105 transition-transform"
             >
-              <div className="text-3xl filter drop-shadow-sm">
-                {badge?.icon}
+              <div className="w-10 h-10 flex items-center justify-center filter drop-shadow-sm shrink-0">
+                {badge?.icon?.startsWith('/') ? <img src={badge.icon} alt={badge.name} className="w-full h-full object-contain" /> : <span className="text-3xl">{badge?.icon}</span>}
               </div>
               <div>
                 <h4 className="font-bold text-indigo-900 dark:text-indigo-300">{badge?.name}</h4>

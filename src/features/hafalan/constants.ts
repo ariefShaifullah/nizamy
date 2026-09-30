@@ -62,19 +62,19 @@ export const BADGES = [
     id: "first_step",
     name: "Langkah Pertama",
     description: "Memulai hafalan pertama",
-    icon: "🌱",
+    icon: "/images/icon_first_step.png",
   },
   {
     id: "streak_7",
     name: "Istiqomah Seminggu",
     description: "Streak 7 hari berturut-turut",
-    icon: "🔥",
+    icon: "/images/icon_streak_7.png",
   },
   {
     id: "streak_30",
     name: "Penjaga Al-Quran",
     description: "Streak 30 hari berturut-turut",
-    icon: "🛡️",
+    icon: "/images/icon_streak_30.png",
   },
 
   // --- MASTERY (MUTQIN) ---
@@ -82,13 +82,13 @@ export const BADGES = [
     id: "mutqin_10",
     name: "Bibit Mutqin",
     description: "Punya 10 item dengan level Mutqin (Lancar)",
-    icon: "💎",
+    icon: "/images/icon_mutqin_10.png",
   },
   {
     id: "mutqin_50",
     name: "Hafiz Tangguh",
     description: "Punya 50 item dengan level Mutqin",
-    icon: "👑",
+    icon: "/images/icon_mutqin_50.png",
   },
 
   // --- JUZ MILESTONES ---
@@ -96,51 +96,51 @@ export const BADGES = [
     id: "juz_30_master",
     name: "Master Juz Amma",
     description: "Menghafal seluruh surat di Juz 30",
-    icon: "🍇",
+    icon: "/images/icon_juz_30_master.png",
   },
   {
     id: "juz_1_pioneer",
     name: "Pembuka Al-Baqarah",
     description: "Menghafal Al-Fatihah & Al-Baqarah",
-    icon: "🐄",
+    icon: "/images/icon_juz_1_pioneer.png",
   },
   {
     id: "half_quran",
     name: "Separuh Perjalanan",
     description: "Menghafal setara 15 Juz",
-    icon: "🌓",
+    icon: "/images/icon_half_quran.png",
   },
   {
     id: "khatam_hafiz",
     name: "Khatam 30 Juz",
     description: "Menyelesaikan hafalan 30 Juz",
-    icon: "🕌",
+    icon: "/images/icon_khatam_hafiz.png",
   },
 
-  // --- POPULAR SURAHS (NEW) ---
+  // --- POPULAR SURAHS ---
   {
     id: "kahf_friday",
     name: "Cahaya Jumat",
     description: "Murajaah Surat Al-Kahf di hari Jumat",
-    icon: "🔦",
+    icon: "/images/icon_kahf_friday.png",
   },
   {
     id: "mulk_master",
     name: "Pelindung Tidur",
     description: "Mulai menghafal Surat Al-Mulk",
-    icon: "🛌",
+    icon: "/images/icon_mulk_master.png",
   },
   {
     id: "waqiah_provider",
     name: "Ahli Waqiah",
     description: "Mulai menghafal Surat Al-Waqi'ah",
-    icon: "💰",
+    icon: "/images/icon_waqiah_provider.png",
   },
   {
     id: "rahman_lover",
     name: "Kekasih Ar-Rahman",
     description: "Mulai menghafal Surat Ar-Rahman",
-    icon: "❤️",
+    icon: "/images/icon_rahman_lover.png",
   },
 
   // --- HABITS ---
@@ -148,19 +148,19 @@ export const BADGES = [
     id: "fajr_warrior",
     name: "Pejuang Subuh",
     description: "Murajaah di waktu Subuh (04:00 - 06:00)",
-    icon: "🌅",
+    icon: "/images/icon_fajr_warrior.png",
   },
   {
     id: "night_owl",
     name: "Ahli Tahajjud",
     description: "Murajaah di sepertiga malam (00:00 - 03:00)",
-    icon: "🌙",
+    icon: "/images/icon_night_owl.png",
   },
   {
     id: "level_10",
     name: "Pelajar Senior",
     description: "Mencapai Level 10",
-    icon: "🎓",
+    icon: "/images/icon_level_10.png",
   },
 ];
 

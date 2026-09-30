@@ -114,7 +114,9 @@ const StatsHeader: React.FC<{ profile: any; gamification: any; itemCount: number
 
 const EmptyState: React.FC<{ onAdd: () => void }> = ({ onAdd }) => (
     <div className="flex-1 flex flex-col items-center justify-center text-center space-y-5 p-8 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800">
-        <div className="w-20 h-20 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center text-4xl shadow-sm border border-slate-100 dark:border-slate-700">🌱</div>
+        <div className="w-20 h-20 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 p-3">
+            <img src="/images/icon_first_step.png" alt="Mulai" className="w-full h-full object-contain drop-shadow-md" />
+        </div>
         <div>
             <h4 className="font-bold text-indigo-900 dark:text-indigo-300 text-xl">Mulai Perjalananmu</h4>
             <p className="text-slate-500 dark:text-slate-400 text-sm max-w-xs mx-auto mt-2 leading-relaxed">Setiap hafiz besar dimulai dari satu ayat. Yuk, tambah hafalan pertamamu sekarang.</p>
@@ -337,11 +339,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
             <h4 className="font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><span className="p-1.5 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg text-indigo-600">🏅</span> Koleksi Badge</h4>
             <div className="grid grid-cols-4 gap-2">
-              {BADGES.map((badge) => (
-                <div key={badge.id} className={`aspect-square rounded-2xl flex items-center justify-center text-xl transition-all duration-300 ${state.gamification.badges.includes(badge.id) ? "bg-linear-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 border border-indigo-100 dark:border-indigo-800 shadow-sm scale-100" : "bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 opacity-40 grayscale scale-95"}`} title={badge.name}>
-                    {badge.icon}
-                </div>
-              ))}
+              {BADGES.map((badge) => {
+                const isUnlocked = state.gamification.badges.includes(badge.id);
+                return (
+                  <div key={badge.id} className="flex items-center justify-center p-2" title={badge.name}>
+                      {badge.icon.startsWith('/') ? (
+                          <img 
+                              src={badge.icon} 
+                              alt={badge.name} 
+                              className={`w-full max-w-[3.5rem] aspect-square object-contain transition-all duration-500 cursor-help ${
+                                  isUnlocked 
+                                      ? "drop-shadow-md hover:scale-110 hover:drop-shadow-xl" 
+                                      : "opacity-40 grayscale scale-90"
+                              }`} 
+                          />
+                      ) : (
+                          <span className={`text-4xl transition-all duration-500 cursor-help ${
+                              isUnlocked ? 'drop-shadow-md hover:scale-110' : 'opacity-40 grayscale scale-90'
+                          }`}>
+                              {badge.icon}
+                          </span>
+                      )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

@@ -9,11 +9,11 @@ import { searchQuranText } from '../logic/mushaf.service.ts';
 
 // Data Quick Links (Modern UI Chips)
 const QUICK_LINKS = [
-    { number: 18, label: 'Al-Kahfi', icon: '⛰️', gradient: 'from-amber-100 to-orange-100 dark:from-amber-900/40 dark:to-orange-900/40', text: 'text-amber-800 dark:text-amber-200' },
-    { number: 36, label: 'Ya-Sin', icon: '❤️', gradient: 'from-rose-100 to-pink-100 dark:from-rose-900/40 dark:to-pink-900/40', text: 'text-rose-800 dark:text-rose-200' },
-    { number: 55, label: 'Ar-Rahman', icon: '🎁', gradient: 'from-emerald-100 to-teal-100 dark:from-emerald-900/40 dark:to-teal-900/40', text: 'text-emerald-800 dark:text-emerald-200' },
-    { number: 56, label: 'Al-Waqi\'ah', icon: '💰', gradient: 'from-indigo-100 to-blue-100 dark:from-indigo-900/40 dark:to-blue-900/40', text: 'text-indigo-800 dark:text-indigo-200' },
-    { number: 67, label: 'Al-Mulk', icon: '🛡️', gradient: 'from-sky-100 to-cyan-100 dark:from-sky-900/40 dark:to-cyan-900/40', text: 'text-sky-800 dark:text-sky-200' },
+    { number: 18, label: 'Al-Kahfi', icon: '/images/icon_kahfi.png', gradient: 'from-amber-100 to-orange-100 dark:from-amber-900/40 dark:to-orange-900/40', text: 'text-amber-800 dark:text-amber-200' },
+    { number: 36, label: 'Ya-Sin', icon: '/images/icon_yasin.png', gradient: 'from-rose-100 to-pink-100 dark:from-rose-900/40 dark:to-pink-900/40', text: 'text-rose-800 dark:text-rose-200' },
+    { number: 55, label: 'Ar-Rahman', icon: '/images/icon_rahman.png', gradient: 'from-emerald-100 to-teal-100 dark:from-emerald-900/40 dark:to-teal-900/40', text: 'text-emerald-800 dark:text-emerald-200' },
+    { number: 56, label: 'Al-Waqi\'ah', icon: '/images/icon_waqiah.png', gradient: 'from-indigo-100 to-blue-100 dark:from-indigo-900/40 dark:to-blue-900/40', text: 'text-indigo-800 dark:text-indigo-200' },
+    { number: 67, label: 'Al-Mulk', icon: '/images/icon_mulk.png', gradient: 'from-sky-100 to-cyan-100 dark:from-sky-900/40 dark:to-cyan-900/40', text: 'text-sky-800 dark:text-sky-200' },
 ];
 
 // Helper to convert number to Arabic digits
@@ -365,7 +365,10 @@ export const SurahSelection: React.FC<SurahSelectionProps> = ({
                                         onClick={() => { audioService.playClick(); onSelectSurah(link.number); }}
                                         className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs bg-linear-to-br ${link.gradient} ${link.text} border border-white/20 dark:border-white/5 hover:scale-105 transition-transform shadow-sm`}
                                     >
-                                        <span>{link.icon}</span>
+                                        {link.icon.startsWith('/')
+                                            ? <img src={link.icon} alt={link.label} className="w-6 h-6 object-contain drop-shadow-sm" />
+                                            : <span>{link.icon}</span>
+                                        }
                                         {link.label}
                                     </button>
                                 ))}

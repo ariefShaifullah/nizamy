@@ -5,15 +5,11 @@ import './index.css'; // Global CSS (Z-Index Registry, etc.)
 import { AppProviders } from './components/providers/AppProviders.tsx';
 import { HelmetProvider } from 'react-helmet-async';
 
-// Polyfill/Type definition for import.meta.env
-const isProduction = (() => {
-  try {
-    // @ts-ignore: Vite specific
-    return import.meta.env && import.meta.env.PROD;
-  } catch (e) {
-    return false;
-  }
-})();
+// NOTE: access import.meta.env.PROD directly (property access only).
+// A bare `import.meta.env` reference makes Vite emit the WHOLE env object
+// into the bundle, including any VITE_* secret — that is how the Gemini
+// key leaked publicly (Dec 2026). Never reference bare import.meta.env.
+const isProduction = import.meta.env.PROD;
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

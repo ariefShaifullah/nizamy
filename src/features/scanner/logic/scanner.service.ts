@@ -1,28 +1,6 @@
 
-import { GoogleGenAI } from "@google/genai";
+import { API_BASE } from '../../../lib/config.ts';
 import type { ScanResult } from "../../../types.ts";
-
-const SYSTEM_INSTRUCTION = `Anda adalah pakar audit Halal digital kelas dunia.
-Tugas: Analisa gambar produk (kemasan, label bahan, logo) untuk status kehalalan.
-Output WAJIB berupa JSON valid. Jangan tambahkan teks lain di luar JSON.
-
-Format JSON:
-{
-  "productName": "Nama Produk",
-  "status": "halal" | "syubhat" | "haram" | "unknown",
-  "confidence": "High" | "Medium" | "Low",
-  "ingredients": [
-    { "name": "nama bahan", "status": "safe" | "warning" | "critical", "reason": "penjelasan singkat" }
-  ],
-  "reasoning": "Kesimpulan audit dalam Bahasa Indonesia",
-  "detectedLogos": ["MUI", "BPJPH", "dll"]
-}
-
-Kaidah Analisis:
-1. Haram: Babi (Pork, Lard), Alkohol/Khamr, Gelatin non-halal.
-2. Syubhat: E471, E120, bahan hewani tanpa logo halal.
-3. Halal: Ada logo halal resmi atau komposisi nabati 100%.
-4. Unknown: Teks tidak terbaca.`;
 
 const compressImage = async (base64Str: string): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -72,7 +50,6 @@ const compressImage = async (base64Str: string): Promise<string> => {
     };
 
     img.onerror = (e) => {
-      clearTimeout(timer);
       console.error("Image load error:", e);
       reject(new Error("Format gambar tidak dikenali atau rusak."));
     };
@@ -87,56 +64,34 @@ export const analyzeBatch = async (images: string[]): Promise<ScanResult> => {
   try {
     const compressedImages = await Promise.all(images.map(img => compressImage(img)));
 
-    // SECURITY NOTE: In a production environment, this key should strictly be proxy-ed.
-    // However, adhering to current instruction constraints:
-    const apiKey = import.meta.env.VITE_API_KEY;
-    if (!apiKey) {
-      throw new Error("API Key tidak ditemukan. Pastikan Environment Variable dikonfigurasi.");
-    }
-
-    const ai = new GoogleGenAI({ apiKey: apiKey });
-
-    const imageParts = compressedImages.map(data => ({
-      inlineData: { mimeType: 'image/jpeg', data }
-    }));
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-lite',
-      contents: {
-        parts: [
-          ...imageParts,
-          { text: "Analisa status halal produk ini. Keluarkan JSON saja." }
-        ]
-      },
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: "application/json",
-        temperature: 0.1
-      }
+    // SECURITY: The Gemini API key lives ONLY on the server (api/.env) and
+    // is never shipped in the JS bundle. The browser calls our own proxy
+    // endpoint (api/gemini.php) instead of Google directly. Do NOT call
+    // the Gemini SDK from the browser or reintroduce a VITE_API_KEY — a
+    // key baked into the bundle leaked publicly before (Dec 2026) and
+    // was deleted by Google.
+    const res = await fetch(`${API_BASE}/gemini.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images: compressedImages }),
     });
 
-    const rawText = response.text || "";
+    const data = await res.json().catch(() => null);
 
-    if (!rawText) {
-      throw new Error("Respon AI kosong. Silakan coba lagi.");
+    if (!res.ok) {
+      const serverMessage = data && typeof data.error === 'string' ? data.error : '';
+      if (serverMessage) throw new Error(serverMessage);
+      if (res.status === 400) throw new Error("Permintaan tidak valid.");
+      if (res.status === 403) throw new Error("Akses ditolak (Cek API Key).");
+      if (res.status === 429) throw new Error("Terlalu banyak permintaan. Tunggu sebentar.");
+      throw new Error("Server sedang sibuk.");
     }
 
-    let cleanText = rawText
-      .replace(/```json/gi, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const start = cleanText.indexOf('{');
-    const end = cleanText.lastIndexOf('}');
-
-    if (start === -1 || end === -1) {
-      console.error("Raw AI Response:", rawText);
+    if (!data || typeof data !== 'object') {
       throw new Error("Format respon tidak valid (Bukan JSON).");
     }
 
-    cleanText = cleanText.substring(start, end + 1);
-
-    const result = JSON.parse(cleanText) as ScanResult;
+    const result = data as ScanResult;
     result.timestamp = new Date().toISOString();
 
     if (!result.status) result.status = 'unknown';
@@ -145,6 +100,11 @@ export const analyzeBatch = async (images: string[]): Promise<ScanResult> => {
 
   } catch (error) {
     console.error("Scanner Error:", error);
+
+    // Network failure reaching our own proxy (offline, server down)
+    if (error instanceof TypeError) {
+      throw new Error("Gagal menganalisa. Cek koneksi internet atau coba foto ulang.");
+    }
 
     const errorMessage = error instanceof Error ? error.message : String(error);
 

@@ -1,6 +1,9 @@
 # NIZAMY SPA — LiteSpeed/Apache .htaccess
 # Fallback: serve index.html for all non-file routes
 
+# Disable directory listing (e.g. /assets/ must not be browsable)
+Options -Indexes
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 

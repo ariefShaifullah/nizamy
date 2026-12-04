@@ -124,7 +124,7 @@ $topics = [
 
 function callGeminiAPI($prompt)
 {
-	$model = 'gemini-3.8-flash';
+	$model = 'gemini-3.6-flash';
 	$maxRetries = 3;
 	$retryDelay = 30;
 	$attempt = 0;

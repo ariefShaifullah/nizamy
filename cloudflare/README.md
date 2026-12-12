@@ -13,6 +13,15 @@ Workers serve the same `/api/*.php` paths the site already calls.
 - `worker/gemini-worker.js` (`nizamy-gemini`): Halal Scanner.
   Faithful port of `api/gemini.php` (model, prompt, validation,
   10 analyses/IP/hour, Indonesian errors).
+- `worker/autoblog-worker.js` (`nizamy-autoblog`): auto blog
+  generator, port of `scripts/auto-blog-nizamy.php`. Cron Trigger
+  `14 2 * * 2,5` UTC, Tue/Fri 09:14 Asia/Jakarta, matching the
+  deleted cPanel cron. Gemini `gemini-3.6-flash` writes the article,
+  Unsplash search/photos supplies the featured image, posts publish
+  to D1 as `auto-generated`. History tables `topic_history` (68 rows
+  migrated) and `unsplash_history` (43 rows migrated) prevent topic
+  and photo repeats. The fetch handler only reports status and never
+  triggers generation.
 - Database: Cloudflare D1 `nizamy-db` (`d1/schema.sql`, port of
   `api/schema.sql` MySQL). Categories seeded; posts/admin migrate
   from MySQL after Exabytes recovers.
@@ -29,7 +38,7 @@ Workers serve the same `/api/*.php` paths the site already calls.
   (changed at Exabytes billing 12 Dec 2026; propagation pending)
 - D1 `nizamy-db`: `42e98d6b-1cba-4ffd-944f-9aa117b8e635`
 - KV `nizamy-rate-limit`: `0ee2bfb480f14c8ebde7c210648c8a58`
-- Workers: `nizamy-api`, `nizamy-gemini`
+- Workers: `nizamy-api`, `nizamy-gemini`, `nizamy-autoblog`
   (test: `https://nizamy-api.shaifullah-akbar.workers.dev/api/health.php`)
 
 ## Secrets (set on Workers, never in repo or chat)
@@ -38,6 +47,10 @@ Workers serve the same `/api/*.php` paths the site already calls.
   (HMAC, 7-day expiry). Login contract unchanged for the admin app.
 - `GEMINI_API_KEY` on `nizamy-gemini`: pending, set by Arief from the
   value in the old server `api/.env`.
+- `GEMINI_API_KEY` and `UNSPLASH_KEY` on `nizamy-autoblog`: pending,
+  set by Arief from `api/.env`. The autoblog schedule is live, so
+  set both before the next Tue/Fri 09:14 run or that run logs a
+  missing-secret error and publishes nothing.
 
 ## Admin password
 
@@ -71,7 +84,10 @@ Native Cloudflare Git integration (no API token stored in GitHub):
 - Workers: Workers Builds connected to the same repo, watch path
   `cloudflare/**`, root directory `cloudflare/worker`, deploy commands
   `wrangler deploy -c wrangler.api.toml` and
-  `wrangler deploy -c wrangler.gemini.toml`.
+  `wrangler deploy -c wrangler.gemini.toml`. `nizamy-autoblog` is
+  deployed via API for now; connect Workers Builds for it the same
+  way if desired, deploy command
+  `npx wrangler deploy -c wrangler.autoblog.toml`.
 
 ## Redeploy
 
@@ -79,4 +95,5 @@ Native Cloudflare Git integration (no API token stored in GitHub):
 cd cloudflare/worker
 wrangler deploy -c wrangler.api.toml
 wrangler deploy -c wrangler.gemini.toml
+wrangler deploy -c wrangler.autoblog.toml
 ```

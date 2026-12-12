@@ -47,12 +47,12 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
         style={{ background: 'var(--admin-header-bg)', borderColor: 'var(--admin-border)' }}>
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-lg font-bold" style={{ color: 'var(--admin-accent)' }}>NIZAMY</span>
-            <span className="text-xs uppercase tracking-widest" style={{ color: 'var(--admin-text-secondary)' }}>Dashboard</span>
+            <span className="text-base sm:text-lg font-bold" style={{ color: 'var(--admin-accent)' }}>NIZAMY</span>
+            <span className="text-xs uppercase tracking-widest hidden sm:inline" style={{ color: 'var(--admin-text-secondary)' }}>Dashboard</span>
           </div>
           <div className="flex items-center gap-3">
             <a href="https://nizamy.com/blog" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 text-xs px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
               style={{ color: 'var(--admin-text-secondary)', border: '1px solid var(--admin-border)' }}>
               <FaExternalLinkAlt className="w-2.5 h-2.5" /> Lihat Blog
             </a>
@@ -79,7 +79,7 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
             { label: 'Draft', value: stats.draftPosts, color: 'var(--admin-warning)' },
           ].map(s => (
             <div key={s.label} className="rounded-xl p-4 md:p-5" style={{ background: 'var(--admin-surface)', border: '1px solid var(--admin-border)' }}>
-              <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: 'var(--admin-text-secondary)' }}>{s.label}</p>
+              <p className="text-[9px] sm:text-[10px] uppercase tracking-wide sm:tracking-widest mb-1 whitespace-nowrap" style={{ color: 'var(--admin-text-secondary)' }}>{s.label}</p>
               <p className="text-2xl md:text-3xl font-bold" style={{ color: s.color }}>{s.value}</p>
             </div>
           ))}

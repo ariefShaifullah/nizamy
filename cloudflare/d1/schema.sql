@@ -57,3 +57,22 @@ CREATE TABLE IF NOT EXISTS admin_users (
     password_hash TEXT NOT NULL,
     created_at TEXT DEFAULT (datetime('now'))
 );
+
+-- Auto-blog history (port of schema additions in scripts/auto-blog-nizamy.php).
+CREATE TABLE IF NOT EXISTS topic_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    topic_title TEXT NOT NULL,
+    used_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_topic_history_title ON topic_history (topic_title);
+CREATE INDEX IF NOT EXISTS idx_topic_history_used ON topic_history (used_at);
+
+CREATE TABLE IF NOT EXISTS unsplash_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    photo_id TEXT NOT NULL UNIQUE,
+    used_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_unsplash_history_photo ON unsplash_history (photo_id);
+CREATE INDEX IF NOT EXISTS idx_unsplash_history_used ON unsplash_history (used_at);

@@ -1,0 +1,21 @@
+# NIZAMY Auto Blog Cron Worker (port of scripts/auto-blog-nizamy.php).
+# Deployed 12 Dec 2026 via Cloudflare API.
+# Redeploy: wrangler deploy -c wrangler.autoblog.toml
+# Secrets GEMINI_API_KEY and UNSPLASH_KEY are set on the Worker by
+# Arief (values not in repo):
+#   wrangler secret put GEMINI_API_KEY -c wrangler.autoblog.toml
+#   wrangler secret put UNSPLASH_KEY -c wrangler.autoblog.toml
+
+name = "nizamy-autoblog"
+main = "autoblog-worker.js"
+compatibility_date = "2026-12-01"
+account_id = "5b109a5411a5dea5d8ac4e77764ba28f"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nizamy-db"
+database_id = "42e98d6b-1cba-4ffd-944f-9aa117b8e635"
+
+# Tue/Fri 09:14 Asia/Jakarta, matching the deleted cPanel cron.
+[triggers]
+crons = ["14 2 * * 2,5"]

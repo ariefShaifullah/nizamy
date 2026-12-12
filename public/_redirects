@@ -1,0 +1,3 @@
+# SPA fallback for Cloudflare Pages. Static assets (including admin.html)
+# and zone Worker routes (/api/*.php) take precedence over this rule.
+/* /index.html 200

@@ -1,0 +1,27 @@
+# NIZAMY Blog API Worker (posts/categories/auth/sitemap/health).
+# Deployed 12 Dec 2026 via Cloudflare API. Redeploy: wrangler deploy -c wrangler.api.toml
+# Secret AUTH_SECRET is set on the Worker (value not in repo).
+
+name = "nizamy-api"
+main = "api-worker.js"
+compatibility_date = "2026-12-01"
+account_id = "5b109a5411a5dea5d8ac4e77764ba28f"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nizamy-db"
+database_id = "42e98d6b-1cba-4ffd-944f-9aa117b8e635"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "0ee2bfb480f14c8ebde7c210648c8a58"
+
+# Routes are added once the nizamy.com zone is active on Cloudflare
+# (nameserver propagation). Same .php paths the frontend already calls.
+# routes = [
+#   { pattern = "nizamy.com/api/posts.php", zone_name = "nizamy.com" },
+#   { pattern = "nizamy.com/api/categories.php", zone_name = "nizamy.com" },
+#   { pattern = "nizamy.com/api/auth.php", zone_name = "nizamy.com" },
+#   { pattern = "nizamy.com/api/sitemap.php", zone_name = "nizamy.com" },
+#   { pattern = "nizamy.com/api/health.php", zone_name = "nizamy.com" },
+# ]

@@ -18,7 +18,7 @@ $stmt = $db->query("
     FROM categories c
     LEFT JOIN posts p ON p.category = c.name AND p.status = 'published'
     GROUP BY c.id
-    ORDER BY c.name ASC
+    ORDER BY c.name ASC 
 ");
 
 jsonResponse($stmt->fetchAll());

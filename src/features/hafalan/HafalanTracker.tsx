@@ -23,6 +23,7 @@ const HafalanTracker: React.FC = () => {
     activeSessionItem,
     isPracticeMode,
     sessionInitialAyah,
+    sessionInitialShowPlayer,
     actions,
   } = useHafalan();
 
@@ -162,7 +163,9 @@ const HafalanTracker: React.FC = () => {
           onCompletePractice={actions.finishPractice}
           onSubmitReview={handleSubmitReview}
           initialAyah={sessionInitialAyah}
+          initialShowPlayer={sessionInitialShowPlayer}
           onAyahChange={actions.reportSessionAyah}
+          onPlayerVisibilityChange={actions.reportSessionPlayer}
         />
       )}
     </>

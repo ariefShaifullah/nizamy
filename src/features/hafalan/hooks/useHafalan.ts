@@ -58,6 +58,7 @@ export const useHafalan = () => {
     const [activeSessionItem, setActiveSessionItem] = useState<HafalanItem | null>(null);
     const [isPracticeMode, setIsPracticeMode] = useState(false);
     const [sessionInitialAyah, setSessionInitialAyah] = useState<number | undefined>(undefined);
+    const [sessionInitialShowPlayer, setSessionInitialShowPlayer] = useState<boolean | undefined>(undefined);
     const [canRestoreDeletedUser, setCanRestoreDeletedUser] = useState(false);
 
     // Actions compute from the latest state synchronously (XP receipt,
@@ -96,6 +97,7 @@ export const useHafalan = () => {
                     setActiveSessionItem(item);
                     setIsPracticeMode(saved.isPractice);
                     setSessionInitialAyah(saved.activeAyah);
+                    setSessionInitialShowPlayer(saved.showPlayer);
                     setView('review_session');
                     saveLastUserId(saved.userId);
                 } else {
@@ -131,6 +133,7 @@ export const useHafalan = () => {
     const actions = useMemo(() => {
         const beginSession = (item: HafalanItem, isPractice: boolean) => {
             setSessionInitialAyah(undefined);
+            setSessionInitialShowPlayer(undefined);
             setActiveSessionItem(item);
             setIsPracticeMode(isPractice);
             setView('review_session');
@@ -295,7 +298,15 @@ export const useHafalan = () => {
             },
             reportSessionAyah: (ayah: number) => {
                 const saved = loadActiveSession();
-                if (saved) saveActiveSession({ ...saved, activeAyah: ayah });
+                if (saved && saved.activeAyah !== ayah) {
+                    saveActiveSession({ ...saved, activeAyah: ayah });
+                }
+            },
+            reportSessionPlayer: (showPlayer: boolean) => {
+                const saved = loadActiveSession();
+                if (saved && saved.showPlayer !== showPlayer) {
+                    saveActiveSession({ ...saved, showPlayer });
+                }
             },
             startReview: (item: HafalanItem) => beginSession(item, false),
             startPractice: (item: HafalanItem) => beginSession(item, true),
@@ -367,6 +378,7 @@ export const useHafalan = () => {
         activeSessionItem,
         isPracticeMode,
         sessionInitialAyah,
+        sessionInitialShowPlayer,
         canRestoreDeletedUser,
         actions,
     };

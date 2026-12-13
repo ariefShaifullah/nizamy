@@ -257,7 +257,7 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
           </div>
 
           <div className="text-center text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-            <p>NIZAMY versi 2.1.5</p>
+            <p>NIZAMY versi 2.1.6</p>
             <p>Pemakaian Penyimpanan: {storageUsage}</p>
           </div>
         </div>

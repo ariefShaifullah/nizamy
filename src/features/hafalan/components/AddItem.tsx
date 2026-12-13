@@ -270,7 +270,7 @@ export const AddItem: React.FC<AddItemProps> = ({
 
   return (
     <>
-      <div className="max-w-lg mx-auto bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
+      <div className="max-w-lg mx-auto bg-white dark:bg-slate-800 p-4 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
         <div className="flex justify-between items-start gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tambah Hafalan</h1>
@@ -457,11 +457,11 @@ export const AddItem: React.FC<AddItemProps> = ({
                 }}
                 className="w-full min-h-11 flex justify-between items-center border border-slate-300 dark:border-slate-600 rounded-xl p-4 bg-slate-50 dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 hover:border-teal-600 transition-colors motion-reduce:transition-none text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
               >
-                <span className="flex items-center">
+                <span className="flex items-center min-w-0">
                   <span aria-hidden="true" className="w-8 h-8 rounded-full bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 flex items-center justify-center text-xs font-bold mr-3 group-hover:bg-teal-700 group-hover:text-white transition-colors motion-reduce:transition-none">
                     {selectedSurahData?.number}
                   </span>
-                  <span className="text-lg">
+                  <span className="text-lg break-words">
                     {selectedSurahData?.name ?? (isSurahDataLoading ? "Memuat daftar surat..." : "Pilih surat")}
                   </span>
                 </span>
@@ -651,7 +651,7 @@ export const AddItem: React.FC<AddItemProps> = ({
                         }`}>
                         {s.number}
                       </span>
-                      <span className="flex-1 text-left">
+                      <span className="flex-1 min-w-0 text-left">
                         <span className={`block font-bold text-base ${isSelected ? "text-teal-900 dark:text-teal-100" : "text-slate-900 dark:text-white"}`}>
                           {s.name}
                         </span>

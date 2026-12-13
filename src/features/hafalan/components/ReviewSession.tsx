@@ -32,14 +32,16 @@ interface ReviewSessionProps {
   remainingQuota?: number;
   onUpdateProfileFields?: (fields: Partial<HafalanProfile>) => void;
   initialAyah?: number;
+  initialShowPlayer?: boolean;
   onAyahChange?: (ayah: number) => void;
+  onPlayerVisibilityChange?: (showPlayer: boolean) => void;
 }
 
 const HIDE_MODE_OPTIONS: { value: HideTextMode; label: string }[] = [
-  { value: "full", label: "Teks penuh" },
+  { value: "full", label: "Penuh" },
   { value: "blur", label: "Blur" },
-  { value: "first-letter", label: "Huruf pertama" },
-  { value: "hidden", label: "Sembunyi total" },
+  { value: "first-letter", label: "Huruf awal" },
+  { value: "hidden", label: "Sembunyi" },
 ];
 
 const focusRing =
@@ -69,7 +71,9 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   remainingQuota,
   onUpdateProfileFields,
   initialAyah,
+  initialShowPlayer,
   onAyahChange,
+  onPlayerVisibilityChange,
 }) => {
   const [quranText, setQuranText] = useState<Verse[]>([]);
   const [isLoadingText, setIsLoadingText] = useState(false);
@@ -87,7 +91,12 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   useEffect(() => {
     onAyahChange?.(currentAyah);
   }, [currentAyah, onAyahChange]);
-  const [showPlayer, setShowPlayer] = useState(isPractice);
+
+  const [showPlayer, setShowPlayer] = useState(initialShowPlayer ?? isPractice);
+
+  useEffect(() => {
+    onPlayerVisibilityChange?.(showPlayer);
+  }, [showPlayer, onPlayerVisibilityChange]);
   const [manualJumpAyah, setManualJumpAyah] = useState<number | null>(null);
 
   const [hideTextMode, setHideTextMode] = useState<HideTextMode>(() =>
@@ -202,9 +211,15 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onExit]);
 
+  const prevAudioAyahRef = useRef(0);
   useEffect(() => {
     if (activeAudioAyah > 0) {
+      const previous = prevAudioAyahRef.current;
+      prevAudioAyahRef.current = activeAudioAyah;
       setCurrentAyah(activeAudioAyah);
+      // The first report after opening or restoring the player only
+      // syncs the indicator. Scrolling then would yank the page.
+      if (previous === 0 || previous === activeAudioAyah) return;
       const element = document.getElementById(`ayah-${activeAudioAyah}`);
       if (element) {
         const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -306,17 +321,18 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   const hasTransliteration = quranText.some((verse) => Boolean(verse.transliteration));
   const dataReady = !isLoadingText && !error && quranText.length > 0;
 
-  const exitButton = (label: string, ariaLabel = "Keluar dari sesi hafalan") => (
+  const exitButton = () => (
     <button
       type="button"
       onClick={() => {
         audioService.playClick();
         onExit();
       }}
-      aria-label={ariaLabel}
-      className={`min-h-11 px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 text-sm font-semibold ${focusRing}`}
+      aria-label="Keluar dari sesi hafalan"
+      className={`min-h-11 whitespace-nowrap px-3 sm:px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold ${focusRing}`}
+
     >
-      {label}
+      Keluar
       <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
         <FaTimes />
       </span>
@@ -326,7 +342,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   return (
     <section
       aria-label={isPractice ? "Sesi latihan hafalan" : "Sesi hafalan"}
-      className="animate-fade-in mx-auto w-full max-w-[800px]"
+      className="animate-fade-in mx-auto w-full max-w-[800px] pb-36 lg:pb-16"
     >
       {/*
         Session bar. The main header is fixed and about 57px tall on mobile,
@@ -336,15 +352,16 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
         the bar are never covered by the header.
       */}
       <div className="sticky top-[calc(57px+env(safe-area-inset-top)+0.5rem)] md:top-[calc(65px+env(safe-area-inset-top)+0.5rem)] z-30 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm">
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:px-5">
+        <div className="flex flex-nowrap items-center gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-3 sm:py-2.5 md:px-5">
           <span
-            className={`inline-flex min-h-11 items-center px-3 rounded-lg text-sm font-bold ${
+            className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-2.5 rounded-lg text-[13px] sm:px-3 sm:text-sm font-bold ${
               isPractice
                 ? "bg-teal-100 dark:bg-teal-900/40 text-teal-900 dark:text-teal-200"
                 : "bg-teal-700 text-white"
             }`}
           >
-            {isPractice ? "Mode Latihan" : "Mode Hafalan"}
+            <span className="hidden sm:inline">Mode </span>
+            {isPractice ? "Latihan" : "Hafalan"}
           </span>
 
           <button
@@ -354,7 +371,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
               audioService.playClick();
               setShowPlayer((prev) => !prev);
             }}
-            className={`min-h-11 px-3 rounded-lg border flex items-center gap-1.5 text-sm font-semibold ${
+            className={`min-h-11 shrink-0 whitespace-nowrap px-2.5 rounded-lg border flex items-center gap-1.5 text-[13px] sm:px-3 sm:text-sm font-semibold ${
               showPlayer
                 ? "bg-amber-200 dark:bg-amber-900/50 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100"
                 : "bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/50"
@@ -363,27 +380,30 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
             <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
               <FaHandPaper />
             </span>
-            {showPlayer ? "Tutup Bantuan" : "Bantu Saya"}
+            {showPlayer ? (
+              <>
+                Tutup<span className="hidden sm:inline">&nbsp;Bantuan</span>
+              </>
+            ) : (
+              "Bantu Saya"
+            )}
           </button>
 
-          <div className="ml-auto">{exitButton("Keluar")}</div>
+          <div className="ml-auto shrink-0">{exitButton()}</div>
         </div>
 
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 pb-3 md:px-5">
-          <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">
+        <div className="flex flex-col gap-y-0.5 px-3 pb-3 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3 sm:gap-y-1 md:px-5">
+          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 dark:text-white break-words">
             {item.surahName}
           </h1>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Ayat {item.startAyah} sampai {item.endAyah}
-          </p>
-          <p className="text-sm font-semibold text-teal-800 dark:text-teal-300" role="status">
-            Ayat {position} dari {totalAyahs}
+          <p className="text-sm font-semibold text-teal-800 dark:text-teal-300 whitespace-nowrap" role="status">
+            Ayat {item.startAyah}-{item.endAyah} · {position} dari {totalAyahs}
           </p>
           {remainingQuota !== undefined && (
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               {remainingQuota > 0
-                ? `Sisa target hari ini: ${remainingQuota} ayat`
-                : "Target ayat hari ini sudah tercapai."}
+                ? `Sisa kuota: ${remainingQuota} ayat`
+                : "Kuota hari ini terisi."}
             </p>
           )}
         </div>
@@ -391,14 +411,18 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
         {showPlayer && dataReady && (
           <div className="border-t border-slate-200 dark:border-slate-700 rounded-b-xl overflow-hidden">
             <QuranPlayer
+              key={item.id}
               surahNo={item.surahNo}
               startAyah={item.startAyah}
               endAyah={item.endAyah}
+              initialAyah={currentAyah}
               onHighlight={setActiveAudioAyah}
               autoPlay={isPractice}
               jumpToAyah={manualJumpAyah}
               audioSpeed={profile?.audioSpeed}
               onSpeedChange={(speed) => onUpdateProfileFields?.({ audioSpeed: speed })}
+              audioRepeat={profile?.audioRepeat}
+              onRepeatChange={(repeat) => onUpdateProfileFields?.({ audioRepeat: repeat })}
               onClose={() => setShowPlayer(false)}
             />
           </div>
@@ -406,18 +430,18 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       </div>
 
       {/* Display controls */}
-      <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-4">
+      <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 sm:px-4 sm:py-4">
         <span id="hide-text-mode-label" className="block text-sm font-bold text-slate-800 dark:text-slate-100">
-          Tampilan teks ayat
+          Teks ayat
         </span>
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-labelledby="hide-text-mode-label">
+        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-labelledby="hide-text-mode-label">
           {HIDE_MODE_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={hideTextMode === option.value}
               onClick={() => handleHideModeChange(option.value)}
-              className={`min-h-11 px-3 rounded-lg border text-sm font-semibold ${
+              className={`min-h-11 w-full sm:w-auto px-3 rounded-lg border text-sm font-semibold ${
                 hideTextMode === option.value
                   ? "bg-teal-700 border-teal-700 text-white"
                   : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -427,52 +451,49 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
             </button>
           ))}
         </div>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          {hideTextMode === "blur" &&
-            "Ketuk satu ayat untuk membuka teksnya. Ayat yang Anda buka ditandai Dibuka, tanpa mengurangi nilai Anda."}
-          {hideTextMode === "first-letter" &&
-            "Hanya huruf pertama tiap kata yang tampil. Ketuk Buka ayat bila Anda perlu melihat teks penuhnya."}
-          {hideTextMode === "hidden" &&
-            "Teks ayat disembunyikan sepenuhnya. Ketuk Buka ayat bila Anda perlu melihatnya."}
-          {hideTextMode === "full" &&
-            "Teks ayat tampil penuh. Pilihan tampilan ini tersimpan untuk Profil Anda."}
-        </p>
+        {hideTextMode === "blur" && (
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            Ketuk ayat untuk membuka.
+          </p>
+        )}
 
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
           <button
             type="button"
             aria-pressed={showTranslation}
+            aria-label={`Terjemahan ${showTranslation ? "tampil" : "sembunyi"}`}
             onClick={handleToggleTranslation}
-            className={`min-h-11 px-3 rounded-lg border text-sm font-semibold ${
+            className={`min-h-11 w-full sm:w-auto px-2 sm:px-3 rounded-lg border text-sm font-semibold ${
               showTranslation
                 ? "bg-teal-700 border-teal-700 text-white"
                 : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
             } ${focusRing}`}
           >
-            Terjemahan Indonesia: {showTranslation ? "Tampil" : "Sembunyi"}
+            Terjemahan
           </button>
           <button
             type="button"
             aria-pressed={showTransliteration}
+            aria-label={`Transliterasi ${showTransliteration ? "tampil" : "sembunyi"}`}
             onClick={handleToggleTransliteration}
-            className={`min-h-11 px-3 rounded-lg border text-sm font-semibold ${
+            className={`min-h-11 w-full sm:w-auto px-2 sm:px-3 rounded-lg border text-sm font-semibold ${
               showTransliteration
                 ? "bg-teal-700 border-teal-700 text-white"
                 : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
             } ${focusRing}`}
           >
-            Transliterasi: {showTransliteration ? "Tampil" : "Sembunyi"}
+            Transliterasi
           </button>
         </div>
 
         {dataReady && showTranslation && !hasTranslation && (
           <p className="mt-3 text-sm font-medium text-amber-900 dark:text-amber-200" role="status">
-            Terjemahan Indonesia belum tersedia dari sumber data untuk potongan ini.
+            Terjemahan belum tersedia.
           </p>
         )}
         {dataReady && showTransliteration && !hasTransliteration && (
           <p className="mt-3 text-sm font-medium text-amber-900 dark:text-amber-200" role="status">
-            Transliterasi belum tersedia dari sumber data untuk potongan ini.
+            Transliterasi belum tersedia.
           </p>
         )}
       </div>
@@ -483,7 +504,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
           <div className="flex flex-col items-center py-16" role="status">
             <div className="animate-spin motion-reduce:animate-none rounded-full h-10 w-10 border-4 border-teal-100 dark:border-teal-900 border-b-teal-700 dark:border-b-teal-300 mb-4" />
             <p className="text-slate-700 dark:text-slate-200 text-sm font-medium">
-              Memuat ayat untuk Anda...
+              Memuat ayat...
             </p>
           </div>
         ) : error ? (
@@ -526,7 +547,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                   key={verse.number}
                   id={`ayah-${verse.number}`}
                   aria-label={`Ayat ${verse.number}`}
-                  className={`scroll-mt-72 rounded-xl border bg-white dark:bg-slate-900 px-4 py-5 md:px-8 ${
+                  className={`scroll-mt-72 rounded-xl border bg-white dark:bg-slate-900 px-3 py-4 sm:px-4 sm:py-5 md:px-8 ${
                     isActive
                       ? "border-teal-600 dark:border-teal-400 ring-1 ring-teal-600 dark:ring-teal-400"
                       : "border-slate-200 dark:border-slate-700"
@@ -555,7 +576,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                             : "text-red-700 dark:text-red-300"
                         }`}
                       >
-                        Penilaian Anda: {rating === "success" ? "Lancar" : "Lupa"}
+                        {rating === "success" ? "Lancar" : "Lupa"}
                       </span>
                     )}
                   </div>
@@ -568,10 +589,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                       className={`w-full min-h-24 rounded-lg border border-dashed border-slate-400 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center ${focusRing}`}
                     >
                       <span className="block text-base font-semibold text-slate-700 dark:text-slate-200">
-                        Ayat {verse.number} disembunyikan
-                      </span>
-                      <span className="block mt-1 text-sm text-slate-600 dark:text-slate-300">
-                        Ketuk untuk membuka teks ayat ini.
+                        Ayat {verse.number} · Ketuk untuk membuka
                       </span>
                     </button>
                   ) : (
@@ -584,7 +602,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                           if (textHidden) revealAyah(verse.number);
                           else if (canPlay) handlePlayAyah(verse.number);
                         }}
-                        className={`font-arabic text-4xl md:text-5xl leading-[2.1] md:leading-[2.2] text-center text-slate-900 dark:text-amber-50 ${
+                        className={`font-arabic text-[2rem] sm:text-4xl md:text-5xl leading-[1.95] sm:leading-[2.1] md:leading-[2.2] text-center text-slate-900 dark:text-amber-50 ${
                           textHidden && hideTextMode === "blur"
                             ? "blur-md select-none cursor-pointer"
                             : ""
@@ -629,7 +647,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                         onClick={() => revealAyah(verse.number)}
                         className={`min-h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
                       >
-                        Buka ayat {verse.number}
+                        Buka
                       </button>
                     )}
                     {isRevealed && hideTextMode !== "full" && (
@@ -638,7 +656,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                         onClick={() => hideAyahAgain(verse.number)}
                         className={`min-h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
                       >
-                        Sembunyikan lagi
+                        Sembunyikan
                       </button>
                     )}
                     {canPlay && !textHidden && (
@@ -648,7 +666,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                         aria-label={`Putar audio ayat ${verse.number}`}
                         className={`min-h-11 px-3 rounded-lg border border-teal-700 dark:border-teal-500 text-sm font-semibold text-teal-800 dark:text-teal-200 hover:bg-teal-50 dark:hover:bg-teal-900/30 ${focusRing}`}
                       >
-                        Putar ayat {verse.number}
+                        Putar
                       </button>
                     )}
                   </div>
@@ -659,7 +677,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                         id={`rate-ayah-${verse.number}-label`}
                         className="block text-center text-sm font-semibold text-slate-700 dark:text-slate-200"
                       >
-                        Penilaian ayat {verse.number} (boleh Anda lewati)
+                        Nilai ayat {verse.number}
                       </span>
                       <div
                         className="mt-2 flex justify-center gap-2"
@@ -704,16 +722,15 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
 
       {/*
         Assessment bar sticks to the bottom of the column width, so the
-        rating buttons and the backup Keluar stay reachable on mobile
-        without trapping the page scroll.
+        rating buttons stay reachable on mobile without trapping the
+        page scroll. Exiting lives in the session bar above.
       */}
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-lg px-4 py-4">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-lg px-3 py-3 sm:px-4 sm:py-4">
         {isLoadingText || error ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200" role="status">
-              {error ? "Ayat belum termuat. Anda bisa keluar lalu mencoba lagi." : "Memuat ayat untuk Anda..."}
+              {error ? "Ayat belum termuat. Gunakan tombol Keluar di atas, lalu coba lagi." : "Memuat ayat..."}
             </p>
-            {exitButton("Keluar", "Keluar dari sesi hafalan, tombol cadangan")}
           </div>
         ) : isPractice ? (
           <div className="flex flex-wrap items-center gap-3">
@@ -725,19 +742,15 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
               }}
               className={`min-h-14 flex-1 px-6 bg-teal-700 text-white font-bold rounded-lg hover:bg-teal-800 active:scale-[0.99] transition motion-reduce:transition-none text-base ${focusRing}`}
             >
-              Selesai Membaca
+              Selesai
             </button>
-            {exitButton("Keluar", "Keluar dari sesi hafalan, tombol cadangan")}
           </div>
         ) : (
           <>
             {ratedValues.length > 0 && (
               <p className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200" role="status">
-                Penilaian per ayat Anda: {successCount} Lancar, {failCount} Lupa, dari{" "}
-                {totalAyahs} ayat.{" "}
-                {majorityResult
-                  ? `Mayoritasnya ${majorityResult === "success" ? "Lancar" : "Lupa"}.`
-                  : "Hasilnya seri, silakan pilih penilaian potongan di bawah."}
+                Per ayat: {successCount} Lancar, {failCount} Lupa.
+                {!majorityResult && " Hasil seri, pilih di bawah."}
               </p>
             )}
             <div className="grid grid-cols-2 gap-3">
@@ -745,19 +758,17 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                 type="button"
                 onClick={() => submitReview("fail")}
                 aria-label="Nilai potongan ini Lupa, ulangi besok"
-                className={`min-h-16 px-4 rounded-lg border-2 border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-[0.99] transition motion-reduce:transition-none ${focusRing}`}
+                className={`min-h-14 px-3 sm:px-4 rounded-lg border-2 border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-lg whitespace-nowrap ${focusRing}`}
               >
-                <span className="block font-bold text-lg">Lupa / Salah</span>
-                <span className="block text-sm font-medium mt-0.5">Ulangi besok</span>
+                Lupa
               </button>
               <button
                 type="button"
                 onClick={() => submitReview("success")}
                 aria-label="Nilai potongan ini Lancar"
-                className={`min-h-16 px-4 rounded-lg bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99] transition motion-reduce:transition-none ${focusRing}`}
+                className={`min-h-14 px-3 sm:px-4 rounded-lg bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-lg whitespace-nowrap ${focusRing}`}
               >
-                <span className="block font-bold text-lg">Lancar</span>
-                <span className="block text-sm font-medium mt-0.5">Lanjut ke jadwal berikutnya</span>
+                Lancar
               </button>
             </div>
             {majorityResult && (
@@ -766,16 +777,9 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                 onClick={() => submitReview(majorityResult)}
                 className={`mt-3 min-h-11 w-full px-4 rounded-lg border border-teal-700 dark:border-teal-500 text-sm font-bold text-teal-800 dark:text-teal-200 hover:bg-teal-50 dark:hover:bg-teal-900/30 ${focusRing}`}
               >
-                Kirim sesuai mayoritas per ayat:{" "}
-                {majorityResult === "success" ? "Lancar" : "Lupa"}
+                Kirim: {majorityResult === "success" ? "Lancar" : "Lupa"} (mayoritas)
               </button>
             )}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                Anda juga bisa menekan tombol Escape untuk keluar.
-              </p>
-              {exitButton("Keluar", "Keluar dari sesi hafalan, tombol cadangan")}
-            </div>
           </>
         )}
       </div>

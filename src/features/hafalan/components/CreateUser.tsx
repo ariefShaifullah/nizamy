@@ -16,9 +16,9 @@ const LOAD_OPTIONS: {
     ayat: number;
     estimate: string;
 }[] = [
-    { value: 'beginner', label: 'Santai', ayat: 5, estimate: 'Perkiraan 5 sampai 10 menit' },
-    { value: 'intermediate', label: 'Sedang', ayat: 10, estimate: 'Perkiraan 10 sampai 20 menit' },
-    { value: 'advanced', label: 'Fokus', ayat: 20, estimate: 'Perkiraan 20 sampai 40 menit' },
+    { value: 'beginner', label: 'Santai', ayat: 5, estimate: '5-10 menit' },
+    { value: 'intermediate', label: 'Sedang', ayat: 10, estimate: '10-20 menit' },
+    { value: 'advanced', label: 'Fokus', ayat: 20, estimate: '20-40 menit' },
 ];
 
 export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCreate }) => {
@@ -32,7 +32,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
     const handleCreate = (e: React.FormEvent) => {
         e.preventDefault();
         if (!name.trim()) {
-            setNameError("Nama panggilan wajib diisi. Nama ini hanya label profil lokal Anda.");
+            setNameError("Nama panggilan wajib diisi.");
             nameInputRef.current?.focus();
             return;
         }
@@ -62,28 +62,22 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
               Buat Profil Baru
             </h1>
-            <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 mt-1">
-              Atur beban harian Anda, lalu mulai menghafal ayat demi ayat.
-            </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
           <section
             aria-labelledby="preview-heading"
-            className="bg-teal-50/70 dark:bg-slate-800 border border-teal-100 dark:border-slate-700 rounded-2xl p-5 md:p-8"
+            className="order-2 lg:order-1 bg-teal-50/70 dark:bg-slate-800 border border-teal-100 dark:border-slate-700 rounded-2xl p-5 md:p-8"
           >
             <h2 id="preview-heading" className="text-lg md:text-xl font-bold text-slate-900 dark:text-white">
-              Begini cara menghafalnya
+              Cara menghafal
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-              Ayat ditampilkan terblur lebih dulu supaya Anda menguji ingatan, bukan membaca.
-              Ketuk tombol di bawah ayat untuk membuka teksnya.
-            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Ayat terblur dulu. Uji ingatan, baru buka.</p>
 
             <div className="mt-5 bg-white dark:bg-slate-900 border border-teal-100 dark:border-slate-700 rounded-xl px-5 py-6 shadow-sm">
               <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 mb-3">
-                Contoh: Surat Al-Ikhlas ayat 1 sampai 2, mode blur
+                Al-Ikhlas 1-2
               </p>
               <p
                 dir="rtl"
@@ -115,28 +109,27 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
             <ol className="hidden sm:block mt-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
               <li className="flex gap-3">
                 <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">1</span>
-                <span><strong className="text-slate-900 dark:text-white">Hafalkan ayat baru</strong> sesuai target harian yang Anda pilih.</span>
+                <span><strong className="text-slate-900 dark:text-white">Hafalkan</strong> sesuai target harian.</span>
               </li>
               <li className="flex gap-3">
                 <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">2</span>
-                <span><strong className="text-slate-900 dark:text-white">Nilai dengan jujur:</strong> Lancar atau Lupa, setelah mencoba mengingat dari teks terblur.</span>
+                <span><strong className="text-slate-900 dark:text-white">Nilai jujur:</strong> Lancar atau Lupa.</span>
               </li>
               <li className="flex gap-3">
                 <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">3</span>
-                <span><strong className="text-slate-900 dark:text-white">Murajaah terjadwal otomatis.</strong> Ayat yang lancar diulang besok, lalu jaraknya makin renggang: 1, 3, 7, 14, lalu 30 hari.</span>
+                <span><strong className="text-slate-900 dark:text-white">Murajaah otomatis:</strong> hari ke-1, 3, 7, 14, 30.</span>
               </li>
             </ol>
 
             <p className="mt-6 rounded-xl border border-teal-100 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 px-4 py-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-              Profil dan data hafalan Anda tersimpan lokal di browser ini. Tidak ada akun dan
-              tidak ada kata sandi. Bila data browser ini dihapus, profil ikut hilang.
+Data tersimpan di browser ini, tanpa akun.
             </p>
           </section>
 
           <form
             onSubmit={handleCreate}
             noValidate
-            className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
+            className="order-1 lg:order-2 bg-white dark:bg-slate-800 p-5 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
           >
             <div className="space-y-6">
               <div>
@@ -160,10 +153,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                   }}
                   placeholder="Contoh: Abdullah"
                 />
-                <p id="profile-name-help" className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                  Nama ini hanya label profil lokal di browser ini, supaya beberapa orang bisa
-                  memakai perangkat yang sama tanpa data hafalannya tercampur. Ini bukan nama akun.
-                </p>
+                <p id="profile-name-help" className="sr-only">Label profil lokal di browser ini, bukan nama akun.</p>
                 {nameError && (
                   <p id="profile-name-error" role="alert" className="text-sm font-semibold text-red-700 dark:text-red-300 mt-2">
                     {nameError}
@@ -175,7 +165,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                 <legend className="block text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
                   Beban Harian
                 </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {LOAD_OPTIONS.map((option) => {
                     const isSelected = level === option.value;
                     return (
@@ -187,7 +177,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                           audioService.playClick();
                           setLevel(option.value);
                         }}
-                        className={`min-h-11 p-4 rounded-xl border-2 flex flex-col items-center justify-center text-center transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${
+                        className={`min-h-11 p-3 sm:p-4 rounded-xl border-2 flex flex-col items-center justify-center text-center transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${
                           isSelected
                             ? "bg-teal-700 text-white border-teal-700"
                             : "bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-teal-50 dark:hover:bg-slate-600"
@@ -199,7 +189,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                           {isSelected && <span className="sr-only">(dipilih)</span>}
                         </span>
                         <span className="text-sm font-semibold mt-1">
-                          {option.ayat} ayat per hari
+                          {option.ayat} ayat/hari
                         </span>
                         <span className={`text-xs mt-1 leading-snug ${isSelected ? "text-teal-50" : "text-slate-600 dark:text-slate-300"}`}>
                           {option.estimate}
@@ -208,11 +198,6 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                     );
                   })}
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                  Perkiraan waktu di atas untuk ayat pendek. Ayat yang panjang butuh waktu lebih
-                  lama dan dihitung lebih berat dari satu ayat, jadi target harian Anda bisa
-                  terpenuhi dengan ayat yang lebih sedikit.
-                </p>
               </fieldset>
 
               <div>
@@ -237,10 +222,10 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                   </div>
                 </div>
                 <p id="hafalan-focus-help" className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                  {target === 30 && "Surat-surat pendek (An-Naba sampai An-Nas). Cocok untuk pemula."}
-                  {target === 29 && "Lanjutan setelah Juz Amma (Al-Mulk sampai Al-Mursalat)."}
-                  {target === 1 && "Menghafal urut dari Al-Fatihah, Al-Baqarah, dan seterusnya."}
-                  {target === 114 && "Pilih surat apa pun, misalnya Al-Kahfi atau Yasin, tanpa batasan urutan."}
+                  {target === 30 && "An-Naba sampai An-Nas. Untuk pemula."}
+                  {target === 29 && "Al-Mulk sampai Al-Mursalat."}
+                  {target === 1 && "Urut dari Al-Fatihah."}
+                  {target === 114 && "Surat apa pun, tanpa urutan."}
                 </p>
               </div>
 
@@ -254,7 +239,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
                 </button>
                 {!name.trim() && (
                   <p id="create-profile-hint" className="text-sm text-slate-600 dark:text-slate-300 mt-2 text-center">
-                    Isi nama panggilan dulu untuk mulai.
+                    Isi nama dulu.
                   </p>
                 )}
               </div>

@@ -110,7 +110,7 @@ export const UserSelection: React.FC<UserSelectionProps> = ({
                 </div>
 
                 <div className="flex-1 md:w-full px-1 min-w-0">
-                  <h2 className="font-bold text-slate-900 dark:text-white text-base md:text-lg truncate">
+                  <h2 className="font-bold text-slate-900 dark:text-white text-base md:text-lg break-words">
                     {user.name}
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300">Tingkat {user.level}</p>

@@ -22,6 +22,7 @@ export interface HafalanProfile {
   reminderEnabled?: boolean;
   reminderTime?: string; // "HH:MM"
   audioSpeed?: number;
+  audioRepeat?: 1 | 3 | 5 | "continuous";
   showTranslation?: boolean;
   showTransliteration?: boolean;
 }
@@ -100,5 +101,6 @@ export interface SavedHafalanSession {
   itemId: string;
   isPractice: boolean;
   activeAyah?: number;
+  showPlayer?: boolean;
   savedAt: string; // ISO timestamp
 }

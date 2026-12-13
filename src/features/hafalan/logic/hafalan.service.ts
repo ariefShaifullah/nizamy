@@ -381,6 +381,8 @@ export const loadActiveSession = (): SavedHafalanSession | null => {
         isPractice: Boolean(parsed.isPractice),
         activeAyah:
           typeof parsed.activeAyah === "number" ? parsed.activeAyah : undefined,
+        showPlayer:
+          typeof parsed.showPlayer === "boolean" ? parsed.showPlayer : undefined,
         savedAt: typeof parsed.savedAt === "string" ? parsed.savedAt : "",
       };
     }

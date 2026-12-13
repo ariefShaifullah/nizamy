@@ -55,32 +55,32 @@ export const HafalanTutorialModal: React.FC<{ onClose: () => void }> = ({
   const content = [
     {
       title: "Ahlan wa Sahlan!",
-      desc: "Anggap aplikasi ini sebagai asisten pribadi hafalan Anda. Anda tidak perlu mencatat manual kapan harus mengulang ayat, sistem akan mengatur jadwal murajaah Anda.",
+      desc: "Jadwal murajaah diatur otomatis. Anda tinggal hadir tiap hari.",
       icon: "👋",
     },
     {
       title: "Mulai Sedikit demi Sedikit",
-      desc: "Kunci hafalan yang kuat adalah sedikit tetapi rutin. Tambahkan 3 sampai 5 ayat per hari terlebih dahulu, kira-kira 5 sampai 15 menit tergantung panjang ayatnya. Ingatan Anda butuh waktu untuk memindahkan hafalan ke ingatan jangka panjang.",
+      desc: "Sedikit tapi rutin: 3-5 ayat per hari, sekitar 5-15 menit.",
       icon: "🌱",
     },
     {
       title: "Kuota Harian dalam Satuan Ayat",
-      desc: "Beban harian Anda dihitung dalam satuan ayat, misalnya 5 ayat untuk beban Santai. Ayat yang sangat panjang dihitung lebih dari satu ayat biasa agar beban Anda tidak berlebihan.\n\nMelebihi kuota tetap bisa. Aplikasi menampilkan peringatan terlebih dahulu, lalu Anda dapat memilih Tetap Simpan bila memang sanggup, atau membatalkannya dan melanjutkannya besok.",
+      desc: "Kuota dalam satuan ayat, mis. Santai 5 ayat. Ayat panjang dihitung lebih berat. Melebihi kuota bisa lewat Tetap Simpan.",
       icon: "🧭",
     },
     {
       title: "Audio Qari dan Bantu Saya",
-      desc: "Audio qari tersedia untuk memeriksa tajwid Anda.\n\nDi Mode Hafalan, teks dan audio disembunyikan terlebih dahulu agar Anda berusaha mengingat sendiri. Tekan Bantu Saya bila Anda benar-benar terhenti, barulah bantuan ditampilkan.",
+      desc: "Teks dan audio disembunyikan dulu. Tekan Bantu Saya bila terhenti.",
       icon: "🎧",
     },
     {
       title: "Kuncinya Jujur",
-      desc: "Saat jadwal murajaah tiba, bacalah ayat tanpa melihat teks.\n\nPilih Lancar bila bacaan Anda mengalir. Pilih Lupa bila Anda sempat berhenti, ragu, atau salah tajwid.\n\nBila Anda memilih Lupa, ayat itu diulang lagi besok. Bila Lancar, jarak murajaah berikutnya menjadi lebih panjang, misalnya 3 hari, seminggu, lalu sebulan.",
+      desc: "Baca tanpa melihat teks. Lancar bila mengalir, Lupa bila berhenti atau salah. Lupa diulang besok, Lancar jaraknya memanjang.",
       icon: "🔑",
     },
     {
       title: "Penyemangat di Sepanjang Jalan",
-      desc: "Anda mengumpulkan XP, menjaga Runtutan Hari, membuka Lencana, dan mengejar target Tantangan Mingguan yang dihitung ulang setiap Senin.\n\nSemua itu hanya penyemangat. Yang utama adalah murajaah Anda hari ini. Tutorial ini dapat Anda buka lagi kapan pun melalui tombol Panduan di dashboard.",
+      desc: "XP, Runtutan Hari, dan Lencana hanya penyemangat. Yang utama murajaah hari ini. Panduan ini bisa dibuka lagi dari dashboard.",
       icon: "🚀",
     },
   ];
@@ -90,7 +90,7 @@ export const HafalanTutorialModal: React.FC<{ onClose: () => void }> = ({
 
   return (
     <Modal isOpen={true} maxWidth="max-w-md">
-      <div className="bg-teal-900 dark:bg-teal-950 p-6 text-center relative">
+      <div className="bg-teal-900 dark:bg-teal-950 p-4 sm:p-6 text-center relative">
         <button
           onClick={onClose}
           className="absolute top-2 right-2 min-h-11 min-w-11 inline-flex items-center justify-center text-teal-100 hover:text-white transition-colors rounded-full hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -193,7 +193,7 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
       return;
     }
     if (start === item.startAyah && end === item.endAyah) {
-      setRangeError("Rentang ayat belum berubah. Ubah ayat awal atau ayat akhir terlebih dahulu.");
+      setRangeError("Rentang belum berubah.");
       return;
     }
     setRangeError(null);
@@ -214,7 +214,7 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
       onClose={onClose}
       title={`${item.surahName}: Ayat ${item.startAyah} sampai ${item.endAyah}`}
     >
-      <div className="p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-teal-50 dark:bg-teal-950/50 p-3 rounded-lg text-center border border-teal-200 dark:border-teal-800">
             <p className="text-xs text-teal-800 dark:text-teal-200 font-bold">
@@ -473,7 +473,7 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
       title="Pengaturan Profil"
       maxWidth="max-w-lg"
     >
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
         <div>
           <label htmlFor="pengaturan-nama" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
             Nama Panggilan
@@ -639,7 +639,7 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
 
   return (
     <Modal isOpen={true} maxWidth="max-w-sm">
-      <div className="text-center p-6">
+      <div className="text-center p-4 sm:p-6">
         <div className="w-20 h-20 mx-auto bg-teal-50 dark:bg-teal-950/60 rounded-full flex items-center justify-center text-4xl mb-4 border-2 border-teal-200 dark:border-teal-800" aria-hidden="true">
           🏆
         </div>

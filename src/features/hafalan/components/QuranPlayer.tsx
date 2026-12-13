@@ -10,8 +10,11 @@ interface QuranPlayerProps {
   onHighlight: (ayah: number) => void;
   autoPlay?: boolean;
   jumpToAyah?: number | null;
+  initialAyah?: number;
   audioSpeed?: number;
   onSpeedChange?: (speed: number) => void;
+  audioRepeat?: RepeatOption;
+  onRepeatChange?: (repeat: RepeatOption) => void;
   onClose?: () => void;
 }
 
@@ -36,22 +39,33 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   onHighlight,
   autoPlay = false,
   jumpToAyah,
+  initialAyah,
   audioSpeed,
   onSpeedChange,
+  audioRepeat,
+  onRepeatChange,
   onClose,
 }) => {
   const { showToast } = useToast();
   const qoriSelectId = useId();
   const speedSelectId = useId();
-  const [currentAyah, setCurrentAyah] = useState(startAyah);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentAyah, setCurrentAyah] = useState(() =>
+    initialAyah && initialAyah >= startAyah && initialAyah <= endAyah
+      ? initialAyah
+      : startAyah,
+  );
+  const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [selectedQori, setSelectedQori] = useState(
     () => localStorage.getItem("preferredQori") || "Husary_64kbps",
   );
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(
     audioSpeed && SPEED_OPTIONS.includes(audioSpeed) ? audioSpeed : 1,
   );
-  const [repeatOption, setRepeatOption] = useState<RepeatOption>(1);
+  const [repeatOption, setRepeatOption] = useState<RepeatOption>(
+    audioRepeat === 3 || audioRepeat === 5 || audioRepeat === "continuous"
+      ? audioRepeat
+      : 1,
+  );
   const [isBuffering, setIsBuffering] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -63,16 +77,16 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   const position = Math.min(Math.max(currentAyah - startAyah + 1, 1), totalAyahs);
 
   useEffect(() => {
-    setCurrentAyah(startAyah);
-    setIsPlaying(autoPlay);
-    repeatDoneRef.current = 0;
-  }, [surahNo, startAyah, endAyah, autoPlay]);
-
-  useEffect(() => {
     if (audioSpeed && SPEED_OPTIONS.includes(audioSpeed)) {
       setPlaybackSpeed(audioSpeed);
     }
   }, [audioSpeed]);
+
+  useEffect(() => {
+    if (audioRepeat === 1 || audioRepeat === 3 || audioRepeat === 5 || audioRepeat === "continuous") {
+      setRepeatOption(audioRepeat);
+    }
+  }, [audioRepeat]);
 
   useEffect(() => {
     if (jumpToAyah && jumpToAyah >= startAyah && jumpToAyah <= endAyah) {
@@ -94,7 +108,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   useEffect(() => {
     if (!audioRef.current) return;
 
-    onHighlight(isPlaying ? currentAyah : 0);
+    onHighlight(currentAyah);
 
     if (isPlaying) {
       const url = getAyahAudioUrl(selectedQori, surahNo, currentAyah);
@@ -181,10 +195,10 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   };
 
   const statusText = isBuffering
-    ? "Memuat audio"
+    ? "Memuat"
     : isPlaying
-      ? "Sedang diputar"
-      : "Audio berhenti";
+      ? "Diputar"
+      : "Berhenti";
 
   return (
     <div className="bg-white dark:bg-slate-900 p-3 flex flex-col gap-3">
@@ -200,7 +214,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         }}
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => goToAyah(currentAyah - 1)}
@@ -252,11 +266,10 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
           </svg>
         </button>
 
-        <div className="flex-1 min-w-0">
+        <div className="order-5 basis-full min-w-0 sm:order-none sm:basis-auto sm:flex-1">
           <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex flex-wrap justify-between gap-x-3">
             <span>
-              Ayat {position} dari {totalAyahs}
-              <span className="font-normal text-slate-600 dark:text-slate-300"> (ayat {currentAyah})</span>
+              Ayat {currentAyah}
             </span>
             <span className="text-sm font-medium text-teal-800 dark:text-teal-300" role="status">
               {statusText}
@@ -292,7 +305,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div>
           <span id={`${qoriSelectId}-repeat-label`} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
-            Ulangi tiap ayat
+            Ulangi
           </span>
           <div className="flex flex-wrap gap-1" role="group" aria-labelledby={`${qoriSelectId}-repeat-label`}>
             {REPEAT_OPTIONS.map((option) => (
@@ -303,6 +316,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
                 onClick={() => {
                   repeatDoneRef.current = 0;
                   setRepeatOption(option.value);
+                  onRepeatChange?.(option.value);
                 }}
                 className={`min-h-11 min-w-11 px-3 rounded-lg border text-sm font-semibold ${
                   repeatOption === option.value
@@ -318,7 +332,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
 
         <div>
           <label htmlFor={speedSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
-            Kecepatan audio
+            Kecepatan
           </label>
           <select
             id={speedSelectId}
@@ -353,10 +367,6 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         </div>
       </div>
 
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        Pengulangan berlaku untuk tiap ayat sebelum audio lanjut ke ayat berikutnya.
-        Pilihan Terus mengulang ayat yang sama sampai Anda menekan jeda atau menutup bantuan.
-      </p>
     </div>
   );
 };

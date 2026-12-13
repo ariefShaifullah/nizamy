@@ -1,180 +1,373 @@
-
-import { useState, useEffect, useMemo } from 'react';
-import type { HafalanState, HafalanItem, HafalanSkillLevel } from '../../../types.ts';
-import { 
-    loadUserData, saveUserData, createNewUser, updateUserProfile, 
-    checkBadges, checkGamificationSync, processItemReview, calculateLevel
+import { useState, useEffect, useMemo, useRef } from 'react';
+import type {
+    HafalanState,
+    HafalanItem,
+    HafalanProfile,
+    HafalanSkillLevel,
+    ReviewResultSummary,
+    ReviewSubmissionDetail,
+    XpBreakdownEntry,
+} from '../../../types.ts';
+import {
+    loadUserData, saveUserData, createNewUser,
+    checkBadges, checkGamificationSync, processItemReview, calculateLevel,
+    recordReviewActivity, deleteHafalanItem, updateHafalanItemRange,
+    restoreDeletedUser as serviceRestoreDeletedUser,
+    saveActiveSession, loadActiveSession, clearActiveSession,
+    saveLastUserId, clearLastUserId,
 } from '../logic/hafalan.service.ts';
+import { BADGES, WEEKLY_CHALLENGE_TARGET } from '../constants.ts';
 import { useUserList } from './useUserList.ts';
 
 const INITIAL_STATE: HafalanState = {
     profile: null,
     items: [],
     gamification: {
-        xp: 0, level: 1, currentStreak: 0, lastLoginDate: '', badges: [], weeklyChallengeProgress: 0, weeklyChallengeTarget: 250
+        xp: 0, level: 1, currentStreak: 0, lastLoginDate: '', badges: [],
+        weeklyChallengeProgress: 0, weeklyChallengeTarget: WEEKLY_CHALLENGE_TARGET,
     }
 };
 
+export type HafalanView =
+    | 'user_selection'
+    | 'create_user'
+    | 'dashboard'
+    | 'add_new'
+    | 'review_session';
+
+const linesPerDayFor = (level: HafalanSkillLevel) =>
+    level === 'beginner' ? 3 : level === 'intermediate' ? 10 : 20;
+
+// Badge and weekly-target lines carry 0 XP on purpose: they state in the
+// receipt that no XP came from them, so the total is fully explained.
+const badgeBreakdownEntries = (badgeIds: string[]): XpBreakdownEntry[] =>
+    badgeIds.map((id) => {
+        const badge = BADGES.find((b) => b.id === id);
+        return {
+            label: `Lencana baru: ${badge ? badge.name : id} (tanpa XP tambahan)`,
+            xp: 0,
+        };
+    });
+
 export const useHafalan = () => {
     const { usersList, isLoading: isUserListLoading, refreshUsers, handleDeleteUser } = useUserList();
-    
+
     const [state, setState] = useState<HafalanState>(INITIAL_STATE);
-    const [view, setView] = useState<'user_selection' | 'create_user' | 'dashboard' | 'add_new' | 'review_session'>('user_selection');
+    const [view, setView] = useState<HafalanView>('user_selection');
     const [loading, setLoading] = useState(true);
     const [activeSessionItem, setActiveSessionItem] = useState<HafalanItem | null>(null);
     const [isPracticeMode, setIsPracticeMode] = useState(false);
+    const [sessionInitialAyah, setSessionInitialAyah] = useState<number | undefined>(undefined);
+    const [canRestoreDeletedUser, setCanRestoreDeletedUser] = useState(false);
 
-    // Initialize view based on users existence (Wait for user list to load first)
+    // Actions compute from the latest state synchronously (XP receipt,
+    // badges) instead of relying on setState updater side effects.
+    const stateRef = useRef(state);
+    stateRef.current = state;
+    const activeItemRef = useRef(activeSessionItem);
+    activeItemRef.current = activeSessionItem;
+    const restoreAttemptedRef = useRef(false);
+
+    // First load: if a review session was saved before a reload, return
+    // straight to it. A saved session whose profile or item no longer
+    // exists is discarded, never a trap. Without a saved session, the
+    // profile picker (or profile creation) shows as before.
     useEffect(() => {
-        if (!isUserListLoading) {
-            if (usersList.length === 0) {
-                setView('create_user');
-                setLoading(false);
-            } else if (!state.profile) {
-                // If users exist but no profile loaded, show selection
-                setView('user_selection');
-                setLoading(false);
-            } else {
+        if (isUserListLoading || restoreAttemptedRef.current) return;
+        restoreAttemptedRef.current = true;
+
+        const saved = loadActiveSession();
+        if (!saved) {
+            setView(usersList.length === 0 ? 'create_user' : 'user_selection');
+            setLoading(false);
+            return;
+        }
+
+        (async () => {
+            try {
+                const userData = await loadUserData(saved.userId);
+                const item = userData?.items.find((i) => i.id === saved.itemId);
+                if (userData && userData.profile && item) {
+                    const synced: HafalanState = {
+                        ...userData,
+                        gamification: checkGamificationSync(userData.gamification),
+                    };
+                    setState(synced);
+                    setActiveSessionItem(item);
+                    setIsPracticeMode(saved.isPractice);
+                    setSessionInitialAyah(saved.activeAyah);
+                    setView('review_session');
+                    saveLastUserId(saved.userId);
+                } else {
+                    clearActiveSession();
+                    setView(usersList.length === 0 ? 'create_user' : 'user_selection');
+                }
+            } catch {
+                clearActiveSession();
+                setView(usersList.length === 0 ? 'create_user' : 'user_selection');
+            } finally {
                 setLoading(false);
             }
-        }
-    }, [usersList.length, state.profile, isUserListLoading]);
+        })();
+    }, [isUserListLoading, usersList.length]);
 
-    // Auto-save (Fire and Forget in background)
+    // After the first load, keep the view sensible when the profile list
+    // empties out (last profile deleted) without overriding navigation.
+    useEffect(() => {
+        if (!restoreAttemptedRef.current || isUserListLoading) return;
+        if (usersList.length === 0 && !stateRef.current.profile) {
+            setView('create_user');
+        }
+    }, [usersList.length, isUserListLoading]);
+
+    // Auto-save (fire and forget in background). This is the persistence
+    // path for every state change below, including profile fields.
     useEffect(() => {
         if (state.profile && view !== 'user_selection' && view !== 'create_user') {
             saveUserData(state).catch(err => console.error("Failed to save data in background", err));
         }
     }, [state, view]);
 
-    const actions = useMemo(() => ({
-        selectUser: async (userId: string) => {
-            setLoading(true);
-            const userData = await loadUserData(userId);
-            if (userData) {
-                // Sync Gamification (Streak, Weekly Reset)
-                const updatedGamification = checkGamificationSync(userData.gamification);
-                const updatedState = { ...userData, gamification: updatedGamification };
-                
-                setState(updatedState);
-                await saveUserData(updatedState); // Wait for sync
-                setView('dashboard');
+    const actions = useMemo(() => {
+        const beginSession = (item: HafalanItem, isPractice: boolean) => {
+            setSessionInitialAyah(undefined);
+            setActiveSessionItem(item);
+            setIsPracticeMode(isPractice);
+            setView('review_session');
+            const userId = stateRef.current.profile?.userId;
+            if (userId) {
+                saveActiveSession({
+                    userId,
+                    itemId: item.id,
+                    isPractice,
+                    savedAt: new Date().toISOString(),
+                });
+                saveLastUserId(userId);
             }
-            setLoading(false);
-        },
-        createUser: async (name: string, level: HafalanSkillLevel, target: number) => {
-            setLoading(true);
-            const newUserState = await createNewUser(name, level, target);
-            setState(newUserState);
-            await refreshUsers(); // Update list in useUserList
+        };
+
+        const endSession = () => {
+            clearActiveSession();
+            setActiveSessionItem(null);
+            setIsPracticeMode(false);
             setView('dashboard');
-            setLoading(false);
-            return newUserState;
-        },
-        updateProfile: async (updates: { name: string, skillLevel: HafalanSkillLevel, targetJuz: number }) => {
-            // Optimistic Update
-            setState(prev => {
-               if (!prev.profile) return prev;
-               // We can't use the sync service function directly for optimistic update, 
-               // so we just update the local state first.
-               // The background useEffect will handle persistence.
-               const updatedProfile = { ...prev.profile, ...updates, linesPerDay: updates.skillLevel === "beginner" ? 3 : updates.skillLevel === "intermediate" ? 10 : 20 };
-               return { ...prev, profile: updatedProfile };
-            });
-            
-            // Trigger actual DB update logic which handles name changes in index
-            if (state.profile) {
-                await updateUserProfile(state.profile.userId, updates);
-                if (updates.name !== state.profile.name) {
-                    refreshUsers(); 
-                }
+        };
+
+        const updateProfileFields = (fields: Partial<HafalanProfile>) => {
+            const prev = stateRef.current;
+            if (!prev.profile) return;
+            const { userId: _ignored, ...safeFields } = fields;
+            const profile: HafalanProfile = { ...prev.profile, ...safeFields };
+            if (safeFields.skillLevel && safeFields.linesPerDay === undefined) {
+                profile.linesPerDay = linesPerDayFor(safeFields.skillLevel);
             }
-        },
-        deleteUser: async (userId: string) => {
-            await handleDeleteUser(userId);
-            // logic to handle view switch is in useEffect above
-        },
-        logout: () => {
-            setState(INITIAL_STATE);
-            refreshUsers();
-            setView('user_selection');
-        },
-        addItem: (item: HafalanItem) => {
-            let badgesEarned: string[] = [];
-            setState(prev => {
-                const tempItems = [...prev.items, item];
-                const tempState = { ...prev, items: tempItems };
-                badgesEarned = checkBadges(tempState);
-                
-                return { 
-                    ...prev, 
-                    items: tempItems,
+            setState({ ...prev, profile });
+            if (safeFields.name && safeFields.name !== prev.profile.name) {
+                // The summary list picks the new name up from the
+                // auto-save; refresh so the picker shows it too.
+                setTimeout(() => refreshUsers(), 300);
+            }
+        };
+
+        return {
+            selectUser: async (userId: string) => {
+                setLoading(true);
+                const userData = await loadUserData(userId);
+                if (userData) {
+                    // Sync gamification (weekly rollover only; the
+                    // streak never moves on login).
+                    const updatedState: HafalanState = {
+                        ...userData,
+                        gamification: checkGamificationSync(userData.gamification),
+                    };
+                    setState(updatedState);
+                    await saveUserData(updatedState);
+                    saveLastUserId(userId);
+                    setView('dashboard');
+                }
+                setLoading(false);
+            },
+            createUser: async (name: string, level: HafalanSkillLevel, target: number) => {
+                setLoading(true);
+                const newUserState = await createNewUser(name, level, target);
+                setState(newUserState);
+                await refreshUsers();
+                if (newUserState.profile) saveLastUserId(newUserState.profile.userId);
+                setView('dashboard');
+                setLoading(false);
+                return newUserState;
+            },
+            updateProfile: async (updates: { name: string, skillLevel: HafalanSkillLevel, targetJuz: number, reminderEnabled?: boolean, reminderTime?: string }) => {
+                const prev = stateRef.current;
+                if (prev.profile) {
+                    setState({
+                        ...prev,
+                        profile: {
+                            ...prev.profile,
+                            ...updates,
+                            linesPerDay: linesPerDayFor(updates.skillLevel),
+                        },
+                    });
+                    // Persistence runs through the auto-save effect,
+                    // which also updates the name in the profile list.
+                    if (updates.name !== prev.profile.name) {
+                        setTimeout(() => refreshUsers(), 300);
+                    }
+                }
+            },
+            updateProfileFields,
+            markTutorialSeen: () => updateProfileFields({ tutorialSeen: true }),
+            dismissReminder: () =>
+                updateProfileFields({ reminderDismissedAt: new Date().toISOString() }),
+            deleteUser: async (userId: string) => {
+                const deleted = await handleDeleteUser(userId);
+                if (deleted) setCanRestoreDeletedUser(true);
+                if (stateRef.current.profile?.userId === userId) {
+                    setState(INITIAL_STATE);
+                    setActiveSessionItem(null);
+                    setIsPracticeMode(false);
+                    setView('user_selection');
+                }
+                return deleted;
+            },
+            restoreDeletedUser: async () => {
+                const restored = await serviceRestoreDeletedUser();
+                if (restored) {
+                    setCanRestoreDeletedUser(false);
+                    await refreshUsers();
+                }
+                return restored;
+            },
+            logout: () => {
+                clearActiveSession();
+                clearLastUserId();
+                setState(INITIAL_STATE);
+                setActiveSessionItem(null);
+                setIsPracticeMode(false);
+                refreshUsers();
+                setView('user_selection');
+            },
+            // Adding an item gives no XP (XP comes from its first
+            // review), so the receipt is empty apart from any badge
+            // line, which states it carries no XP. The return value is
+            // the badge id array with the XP summary attached, so both
+            // the current AddItem contract (string[]) and the summary
+            // shape read correctly.
+            addItem: (item: HafalanItem): ReviewResultSummary & string[] => {
+                const prev = stateRef.current;
+                const tempState: HafalanState = { ...prev, items: [...prev.items, item] };
+                const badgesEarned = checkBadges(tempState);
+                setState({
+                    ...tempState,
                     gamification: {
                         ...prev.gamification,
-                        badges: [...prev.gamification.badges, ...badgesEarned]
-                    }
-                };
-            });
-            
-            setView('dashboard');
-            return badgesEarned;
-        },
-        startReview: (item: HafalanItem) => {
-            setActiveSessionItem(item);
-            setIsPracticeMode(false);
-            setView('review_session');
-        },
-        startPractice: (item: HafalanItem) => {
-            setActiveSessionItem(item);
-            setIsPracticeMode(true);
-            setView('review_session');
-        },
-        finishPractice: () => {
-            setActiveSessionItem(null);
-            setIsPracticeMode(false);
-            setView('dashboard');
-        },
-        // Internal implementation needed to capture current state in closure
-        _submitReviewImplementation: (item: HafalanItem, result: 'success' | 'fail') => {
-            const { updatedItem, xpGained } = processItemReview(item, result);
-            let badgesEarned: string[] = [];
-            
-            setState(prev => {
+                        badges: [...prev.gamification.badges, ...badgesEarned],
+                    },
+                });
+                setView('dashboard');
+                return Object.assign([...badgesEarned], {
+                    xpGained: 0,
+                    xpBreakdown: badgeBreakdownEntries(badgesEarned),
+                    badgesEarned,
+                });
+            },
+            deleteItem: (itemId: string): boolean => {
+                const next = deleteHafalanItem(stateRef.current, itemId);
+                if (!next) return false;
+                setState(next);
+                if (activeItemRef.current?.id === itemId) {
+                    clearActiveSession();
+                    setActiveSessionItem(null);
+                    setIsPracticeMode(false);
+                    setView('dashboard');
+                }
+                return true;
+            },
+            updateItemRange: (itemId: string, start: number, end: number): boolean => {
+                const next = updateHafalanItemRange(stateRef.current, itemId, start, end);
+                if (!next) return false;
+                setState(next);
+                if (activeItemRef.current?.id === itemId) {
+                    const updated = next.items.find((i) => i.id === itemId) || null;
+                    setActiveSessionItem(updated);
+                }
+                return true;
+            },
+            reportSessionAyah: (ayah: number) => {
+                const saved = loadActiveSession();
+                if (saved) saveActiveSession({ ...saved, activeAyah: ayah });
+            },
+            startReview: (item: HafalanItem) => beginSession(item, false),
+            startPractice: (item: HafalanItem) => beginSession(item, true),
+            finishPractice: endSession,
+            exitSession: endSession,
+            submitReview: (
+                result: 'success' | 'fail',
+                detail?: ReviewSubmissionDetail
+            ): ReviewResultSummary | null => {
+                const prev = stateRef.current;
+                const sessionItem = activeItemRef.current;
+                if (!sessionItem) return null;
+                // Judge the freshest copy of the item in state.
+                const item = prev.items.find((i) => i.id === sessionItem.id) || sessionItem;
+
+                const { updatedItem, xpGained, xpBreakdown } =
+                    processItemReview(item, result, detail);
+                const breakdown: XpBreakdownEntry[] = [...xpBreakdown];
+
                 const newItems = prev.items.map(i => i.id === updatedItem.id ? updatedItem : i);
                 const newXP = prev.gamification.xp + xpGained;
-                const newLevel = calculateLevel(newXP);
-                const newChallengeXP = prev.gamification.weeklyChallengeProgress + xpGained;
-                
-                const newState = {
-                    ...prev,
-                    items: newItems,
-                    gamification: { ...prev.gamification, xp: newXP, level: newLevel, weeklyChallengeProgress: newChallengeXP }
-                };
-                
-                const earned = checkBadges(newState);
-                if (earned.length > 0) {
-                    newState.gamification.badges = [...newState.gamification.badges, ...earned];
-                    badgesEarned = earned;
+                const weeklyBefore = prev.gamification.weeklyChallengeProgress;
+                const weeklyAfter = weeklyBefore + xpGained;
+                const weeklyTarget = prev.gamification.weeklyChallengeTarget;
+                if (weeklyBefore < weeklyTarget && weeklyAfter >= weeklyTarget) {
+                    breakdown.push({
+                        label: 'Target Tantangan Mingguan tercapai (tanpa hadiah XP tambahan)',
+                        xp: 0,
+                    });
                 }
-                return newState;
-            });
 
-            setView('dashboard');
-            setActiveSessionItem(null);
-            return { xpGained, badgesEarned };
-        },
-        setView,
-        setState
-    }), [refreshUsers, handleDeleteUser, state.profile]); 
+                // The streak moves here and only here: a real review.
+                const gamification = recordReviewActivity(
+                    {
+                        ...prev.gamification,
+                        xp: newXP,
+                        level: calculateLevel(newXP),
+                        weeklyChallengeProgress: weeklyAfter,
+                    },
+                    prev.items
+                );
 
-    // Stable Actions wrapper
-    const stableActions = useMemo(() => ({
-        ...actions,
-        submitReview: (result: 'success' | 'fail') => {
-             if (!activeSessionItem) return null;
-             return actions._submitReviewImplementation(activeSessionItem, result);
-        }
-    }), [actions, activeSessionItem]);
+                const nextState: HafalanState = { ...prev, items: newItems, gamification };
+                const badgesEarned = checkBadges(nextState);
+                if (badgesEarned.length > 0) {
+                    nextState.gamification = {
+                        ...gamification,
+                        badges: [...gamification.badges, ...badgesEarned],
+                    };
+                    breakdown.push(...badgeBreakdownEntries(badgesEarned));
+                }
 
-    return { state, usersList, view, loading, activeSessionItem, isPracticeMode, actions: stableActions };
+                setState(nextState);
+                endSession();
+
+                const total = breakdown.reduce((sum, entry) => sum + entry.xp, 0);
+                return { xpGained: total, xpBreakdown: breakdown, badgesEarned };
+            },
+            setView,
+            setState,
+        };
+    }, [refreshUsers, handleDeleteUser]);
+
+    return {
+        state,
+        usersList,
+        view,
+        loading,
+        activeSessionItem,
+        isPracticeMode,
+        sessionInitialAyah,
+        canRestoreDeletedUser,
+        actions,
+    };
 };

@@ -1,5 +1,7 @@
 export type HafalanSkillLevel = "beginner" | "intermediate" | "advanced";
 
+export type HideTextMode = "full" | "blur" | "first-letter" | "hidden";
+
 export interface UserSummary {
   id: string;
   name: string;
@@ -14,6 +16,14 @@ export interface HafalanProfile {
   skillLevel: HafalanSkillLevel;
   targetJuz: number; // e.g., 30 (Juz 30) or 1 (Juz 1)
   linesPerDay: number; // Capacity
+  hideTextMode?: HideTextMode;
+  tutorialSeen?: boolean;
+  reminderDismissedAt?: string; // ISO timestamp of the last "Nanti Saja"
+  reminderEnabled?: boolean;
+  reminderTime?: string; // "HH:MM"
+  audioSpeed?: number;
+  showTranslation?: boolean;
+  showTransliteration?: boolean;
 }
 
 export interface HafalanItem {
@@ -28,6 +38,8 @@ export interface HafalanItem {
   createdAt: string; // ISO Date YYYY-MM-DD for daily quota tracking
   easeFactor: number; // Simplified multiplier
   errorCount: number;
+  ayahResults?: Record<number, "success" | "fail">;
+  revealedAyahs?: number[];
 }
 
 export interface GamificationState {
@@ -35,6 +47,11 @@ export interface GamificationState {
   level: number;
   currentStreak: number;
   lastLoginDate: string;
+  // ISO Date YYYY-MM-DD of the last real review. The streak only moves
+  // because of reviews, never because of profile creation or login.
+  // Optional so profiles saved before this field existed still load;
+  // their last review day is then derived from the items.
+  lastReviewDate?: string;
   weekStartDate?: string; // ISO Date YYYY-MM-DD of the current week's Monday
   badges: string[]; // IDs of earned badges
   weeklyChallengeProgress: number; // Current Weekly XP Accumulation
@@ -45,4 +62,43 @@ export interface HafalanState {
   profile: HafalanProfile | null;
   items: HafalanItem[];
   gamification: GamificationState;
+}
+
+// One verse as shown in a review session. Translation and transliteration
+// are optional: the Arabic text must still arrive when those editions fail.
+export interface HafalanVerse {
+  text: string;
+  number: number;
+  translation?: string;
+  transliteration?: string;
+}
+
+// One line of the XP receipt. Every XP change must appear here, and the
+// entries must add up to the reported xpGained total.
+export interface XpBreakdownEntry {
+  label: string;
+  xp: number;
+}
+
+export interface ReviewResultSummary {
+  xpGained: number;
+  xpBreakdown: XpBreakdownEntry[];
+  badgesEarned: string[];
+}
+
+// Detail a review session may attach to its verdict: per-ayah results and
+// which ayahs were revealed before judging. All fields optional.
+export interface ReviewSubmissionDetail {
+  ayahResults?: Record<number, "success" | "fail">;
+  revealedAyahs?: number[];
+}
+
+// The active review session, persisted so a reload returns to the same
+// place instead of the profile picker.
+export interface SavedHafalanSession {
+  userId: string;
+  itemId: string;
+  isPractice: boolean;
+  activeAyah?: number;
+  savedAt: string; // ISO timestamp
 }

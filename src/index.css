@@ -209,3 +209,52 @@
   background: rgba(20, 20, 30, 0.9); /* Increased opacity for fallback */
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
+
+/* --- Header tetap, fokus keyboard, dan gerak --- */
+/* Tinggi header utama: tombol 44px ditambah padding vertikal dan garis
+   bawah. Offset ini menjaga konten dan target lompatan tidak tertutup
+   header, termasuk bar sesi hafalan. */
+:root {
+  --app-header-height: calc(4.25rem + env(safe-area-inset-top, 0px));
+}
+
+html {
+  scroll-padding-top: calc(var(--app-header-height) + 0.75rem);
+}
+
+:target {
+  scroll-margin-top: calc(var(--app-header-height) + 0.75rem);
+}
+
+/* Fokus keyboard selalu terlihat jelas di semua halaman. */
+:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #5eead4;
+}
+
+/* Teks petunjuk isian tetap terbaca: slate-500 di terang (4,76:1) dan
+   slate-400 di gelap (6,96:1), bukan abu pucat di bawah ambang. */
+::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.dark ::placeholder {
+  color: #94a3b8;
+}
+
+/* Hormati permintaan gerak dikurangi dari sistem operasi. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

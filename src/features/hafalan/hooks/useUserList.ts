@@ -24,9 +24,12 @@ export const useUserList = () => {
         refreshUsers();
     }, [refreshUsers]);
 
+    // Returns the deleted profile summary (the service keeps a snapshot
+    // so the deletion can be undone), or null when nothing was deleted.
     const handleDeleteUser = useCallback(async (userId: string) => {
-        await serviceDeleteUser(userId);
+        const deleted = await serviceDeleteUser(userId);
         await refreshUsers();
+        return deleted;
     }, [refreshUsers]);
 
     return {

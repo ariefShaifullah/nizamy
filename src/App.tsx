@@ -20,7 +20,7 @@ const PrayerApp = React.lazy(() => import('./features/prayer/PrayerApp.tsx'));
 // NEW: Scanner
 const HalalScanner = React.lazy(() => import('./features/scanner/HalalScanner.tsx').then(module => ({ default: module.HalalScanner })));
 
-// Blog (non-lazy — Helmet + structured data needs immediate render)
+// Blog tidak di-lazy: Helmet dan data terstruktur perlu render segera.
 import BlogPage from './pages/BlogPage.tsx';
 import BlogPostPage from './pages/BlogPostPage.tsx';
 
@@ -39,9 +39,11 @@ const AppContent = () => {
     return () => window.removeEventListener('online', handleOnline);
   }, [showToast]);
 
-  // Scroll to top on route change
+  // Setiap pergantian halaman mulai dari atas, seketika dan tanpa animasi.
+  // Scroll halus yang tertinggal membuat konten baru terbuka di bawah
+  // header tetap dan terlihat tertutup.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   // Standard Layout Class
@@ -75,13 +77,13 @@ const AppContent = () => {
       {needRefresh && !isScanner && import.meta.env.PROD && (
         <div className="bg-slate-900 text-white px-4 py-3 shadow-lg relative z-notification animate-fade-in-down flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3 text-center sm:text-left top-20 left-0 right-0">
           <p className="text-sm font-medium">
-            ✨ Versi baru aplikasi tersedia! Update untuk fitur terbaru.
+            Versi baru aplikasi tersedia. Perbarui untuk fitur terbaru.
           </p>
           <button
             onClick={() => updateServiceWorker()}
-            className="bg-white text-slate-900 px-4 py-1.5 rounded-full text-xs font-bold hover:bg-slate-100 transition-colors whitespace-nowrap"
+            className="bg-white text-slate-900 px-4 min-h-11 rounded-full text-[13px] font-bold hover:bg-slate-100 transition-colors whitespace-nowrap"
           >
-            Update Sekarang
+            Perbarui Sekarang
           </button>
         </div>
       )}

@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { getAyahAudioUrl } from "../logic/hafalan.service.ts";
 import { QORI_LIST } from "../../../constants.ts";
 import { useToast } from "../../../components/ui/Toast.tsx";
@@ -10,8 +9,25 @@ interface QuranPlayerProps {
   endAyah: number;
   onHighlight: (ayah: number) => void;
   autoPlay?: boolean;
-  jumpToAyah?: number | null; // New Prop for seeking
+  jumpToAyah?: number | null;
+  audioSpeed?: number;
+  onSpeedChange?: (speed: number) => void;
+  onClose?: () => void;
 }
+
+type RepeatOption = 1 | 3 | 5 | "continuous";
+
+const REPEAT_OPTIONS: { value: RepeatOption; label: string }[] = [
+  { value: 1, label: "1x" },
+  { value: 3, label: "3x" },
+  { value: 5, label: "5x" },
+  { value: "continuous", label: "Terus" },
+];
+
+const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-300 dark:focus-visible:ring-offset-slate-900";
 
 export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   surahNo,
@@ -20,119 +36,158 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   onHighlight,
   autoPlay = false,
   jumpToAyah,
+  audioSpeed,
+  onSpeedChange,
+  onClose,
 }) => {
   const { showToast } = useToast();
+  const qoriSelectId = useId();
+  const speedSelectId = useId();
   const [currentAyah, setCurrentAyah] = useState(startAyah);
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedQori, setSelectedQori] = useState(
-    localStorage.getItem("preferredQori") || "Husary_64kbps"
+    () => localStorage.getItem("preferredQori") || "Husary_64kbps",
   );
-  const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(
+    audioSpeed && SPEED_OPTIONS.includes(audioSpeed) ? audioSpeed : 1,
+  );
+  const [repeatOption, setRepeatOption] = useState<RepeatOption>(1);
   const [isBuffering, setIsBuffering] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const repeatDoneRef = useRef(0);
+  const onHighlightRef = useRef(onHighlight);
+  onHighlightRef.current = onHighlight;
+
+  const totalAyahs = endAyah - startAyah + 1;
+  const position = Math.min(Math.max(currentAyah - startAyah + 1, 1), totalAyahs);
 
   useEffect(() => {
-    // Reset player when items change
     setCurrentAyah(startAyah);
     setIsPlaying(autoPlay);
+    repeatDoneRef.current = 0;
   }, [surahNo, startAyah, endAyah, autoPlay]);
 
-  // Handle Jump/Seek from external click
+  useEffect(() => {
+    if (audioSpeed && SPEED_OPTIONS.includes(audioSpeed)) {
+      setPlaybackSpeed(audioSpeed);
+    }
+  }, [audioSpeed]);
+
   useEffect(() => {
     if (jumpToAyah && jumpToAyah >= startAyah && jumpToAyah <= endAyah) {
+      repeatDoneRef.current = 0;
       setCurrentAyah(jumpToAyah);
       setIsPlaying(true);
     }
   }, [jumpToAyah, startAyah, endAyah]);
 
-  // Effect to handle playback flow
+  // Closing the help player must stop the audio and clear the highlight.
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => {
+      audio?.pause();
+      onHighlightRef.current(0);
+    };
+  }, []);
+
   useEffect(() => {
     if (!audioRef.current) return;
 
-    // Highlighting logic lift-up
-    if (isPlaying) {
-      onHighlight(currentAyah);
-    } else {
-      onHighlight(0); // Remove highlight when stopped
-    }
+    onHighlight(isPlaying ? currentAyah : 0);
 
     if (isPlaying) {
       const url = getAyahAudioUrl(selectedQori, surahNo, currentAyah);
-      const currentSrc = audioRef.current.src;
-
-      // Check if src needs update or just resume
-      if (currentSrc !== url) {
+      if (audioRef.current.src !== url) {
         setIsBuffering(true);
         audioRef.current.src = url;
         audioRef.current.playbackRate = playbackSpeed;
-        
         const playPromise = audioRef.current.play();
         if (playPromise !== undefined) {
           playPromise
             .then(() => setIsBuffering(false))
             .catch((e) => {
-              if (e.name === 'AbortError') {
-                  // Do nothing, intended interruption
-              } else {
-                  console.warn("Audio play failed", e);
-                  setIsBuffering(false);
-                  setIsPlaying(false);
-                  if (e.name === 'NotSupportedError' || e.message?.includes('no supported source')) {
-                      showToast("Format audio tidak didukung", "error");
-                  }
+              if (e.name !== "AbortError") {
+                console.warn("Audio play failed", e);
+                setIsBuffering(false);
+                setIsPlaying(false);
+                if (
+                  e.name === "NotSupportedError" ||
+                  e.message?.includes("no supported source")
+                ) {
+                  showToast("Format audio tidak didukung di perangkat Anda.", "error");
+                }
               }
             });
         }
       } else if (audioRef.current.paused) {
-        // Resume case
         audioRef.current.playbackRate = playbackSpeed;
         const playPromise = audioRef.current.play();
         if (playPromise !== undefined) {
-            playPromise.catch((e) => {
-                if (e.name !== 'AbortError') setIsPlaying(false);
-            });
+          playPromise.catch((e) => {
+            if (e.name !== "AbortError") setIsPlaying(false);
+          });
         }
       }
     } else {
-      // Pause
       audioRef.current.pause();
     }
-  }, [
-    currentAyah,
-    isPlaying,
-    selectedQori,
-    surahNo,
-    playbackSpeed,
-    onHighlight,
-  ]);
+    // showToast is intentionally not a dependency: a new toast function
+    // identity must not restart playback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentAyah, isPlaying, selectedQori, surahNo, playbackSpeed, onHighlight]);
 
   const handleEnded = () => {
+    const shouldRepeat =
+      repeatOption === "continuous" || repeatDoneRef.current + 1 < repeatOption;
+    if (shouldRepeat && audioRef.current) {
+      repeatDoneRef.current += 1;
+      audioRef.current.currentTime = 0;
+      audioRef.current.playbackRate = playbackSpeed;
+      const playPromise = audioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((e) => {
+          if (e.name !== "AbortError") setIsPlaying(false);
+        });
+      }
+      return;
+    }
+    repeatDoneRef.current = 0;
     if (currentAyah < endAyah) {
       setCurrentAyah((prev) => prev + 1);
     } else {
-      // Sequence finished, loop back to start but pause
       setCurrentAyah(startAyah);
       setIsPlaying(false);
     }
   };
 
+  const goToAyah = (ayah: number) => {
+    repeatDoneRef.current = 0;
+    setCurrentAyah(Math.min(Math.max(ayah, startAyah), endAyah));
+  };
+
   const handleQoriChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newVal = e.target.value;
+    repeatDoneRef.current = 0;
     setSelectedQori(newVal);
     localStorage.setItem("preferredQori", newVal);
   };
 
-  const toggleSpeed = () => {
-    const speeds = [1.0, 1.25, 1.5, 0.75];
-    const nextSpeed =
-      speeds[(speeds.indexOf(playbackSpeed) + 1) % speeds.length];
-    setPlaybackSpeed(nextSpeed);
-    if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
+  const handleSpeedChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newSpeed = Number(e.target.value);
+    setPlaybackSpeed(newSpeed);
+    if (audioRef.current) audioRef.current.playbackRate = newSpeed;
+    onSpeedChange?.(newSpeed);
   };
 
+  const statusText = isBuffering
+    ? "Memuat audio"
+    : isPlaying
+      ? "Sedang diputar"
+      : "Audio berhenti";
+
   return (
-    <div className="bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 p-2 md:p-3 flex flex-col md:flex-row items-center justify-between gap-3 transition-all">
+    <div className="bg-white dark:bg-slate-900 p-3 flex flex-col gap-3">
       <audio
         ref={audioRef}
         onEnded={handleEnded}
@@ -141,114 +196,167 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         onError={() => {
           setIsPlaying(false);
           setIsBuffering(false);
-          showToast("Gagal memuat audio. Cek koneksi internet.", "error");
+          showToast("Audio gagal dimuat. Periksa koneksi internet Anda.", "error");
         }}
       />
 
-      <div className="flex items-center w-full md:w-auto gap-2">
+      <div className="flex items-center gap-2">
         <button
+          type="button"
+          onClick={() => goToAyah(currentAyah - 1)}
+          disabled={currentAyah <= startAyah}
+          aria-label="Ayat sebelumnya"
+          className={`w-11 h-11 shrink-0 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setIsPlaying(!isPlaying)}
-          aria-label={isPlaying ? "Jeda Audio" : "Putar Audio"}
-          className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-sm shrink-0 ${
+          aria-label={isPlaying ? "Jeda audio" : "Putar audio"}
+          aria-pressed={isPlaying}
+          className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center shadow-sm ${
             isPlaying
-              ? "bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300"
-              : "bg-indigo-600 text-white hover:bg-indigo-700"
-          }`}
+              ? "bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200"
+              : "bg-teal-700 text-white hover:bg-teal-800"
+          } ${focusRing}`}
         >
           {isBuffering ? (
-            <svg
-              className="animate-spin h-5 w-5"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
+            <svg className="animate-spin h-5 w-5 motion-reduce:animate-none" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
           ) : isPlaying ? (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
-                clipRule="evenodd"
-              />
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           ) : (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5 ml-0.5"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
-                clipRule="evenodd"
-              />
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 ml-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
             </svg>
           )}
         </button>
 
-        <div className="flex-1 md:w-48">
-          <div className="text-xs font-bold text-slate-800 dark:text-slate-200 flex justify-between">
-            <span>Ayat {currentAyah}</span>
-            {isPlaying && (
-              <span className="text-indigo-500 dark:text-indigo-400 animate-pulse text-[10px]">
-                Memutar...
-              </span>
-            )}
+        <button
+          type="button"
+          onClick={() => goToAyah(currentAyah + 1)}
+          disabled={currentAyah >= endAyah}
+          aria-label="Ayat berikutnya"
+          className={`w-11 h-11 shrink-0 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+          </svg>
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex flex-wrap justify-between gap-x-3">
+            <span>
+              Ayat {position} dari {totalAyahs}
+              <span className="font-normal text-slate-600 dark:text-slate-300"> (ayat {currentAyah})</span>
+            </span>
+            <span className="text-sm font-medium text-teal-800 dark:text-teal-300" role="status">
+              {statusText}
+            </span>
           </div>
-          <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 mt-1 overflow-hidden">
+          <div
+            className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mt-1.5 overflow-hidden"
+            role="progressbar"
+            aria-label={`Kemajuan audio, ayat ${position} dari ${totalAyahs}`}
+            aria-valuemin={1}
+            aria-valuemax={totalAyahs}
+            aria-valuenow={position}
+          >
             <div
-              className="bg-indigo-500 h-1.5 rounded-full transition-all duration-300"
-              style={{
-                width: `${
-                  ((currentAyah - startAyah) / (endAyah - startAyah + 1)) * 100
-                }%`,
-              }}
+              className="bg-teal-600 dark:bg-teal-400 h-2 rounded-full transition-all duration-300 motion-reduce:transition-none"
+              style={{ width: `${(position / totalAyahs) * 100}%` }}
             />
           </div>
         </div>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup bantuan audio"
+            className={`min-h-11 shrink-0 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+          >
+            Tutup
+          </button>
+        )}
       </div>
 
-      <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 border-slate-50 dark:border-slate-700 pt-2 md:pt-0">
-        <button
-          onClick={toggleSpeed}
-          aria-label="Ubah Kecepatan"
-          className="px-2 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded hover:bg-slate-200 dark:hover:bg-slate-600 min-w-12"
-        >
-          {playbackSpeed}x
-        </button>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div>
+          <span id={`${qoriSelectId}-repeat-label`} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+            Ulangi tiap ayat
+          </span>
+          <div className="flex flex-wrap gap-1" role="group" aria-labelledby={`${qoriSelectId}-repeat-label`}>
+            {REPEAT_OPTIONS.map((option) => (
+              <button
+                key={String(option.value)}
+                type="button"
+                aria-pressed={repeatOption === option.value}
+                onClick={() => {
+                  repeatDoneRef.current = 0;
+                  setRepeatOption(option.value);
+                }}
+                className={`min-h-11 min-w-11 px-3 rounded-lg border text-sm font-semibold ${
+                  repeatOption === option.value
+                    ? "bg-teal-700 border-teal-700 text-white"
+                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                } ${focusRing}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <select
-          value={selectedQori}
-          onChange={handleQoriChange}
-          aria-label="Pilih Qori"
-          className="text-xs border border-slate-200 dark:border-slate-600 rounded py-1 px-2 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-300 w-32 md:w-auto"
-        >
-          {QORI_LIST.map((q) => (
-            <option key={q.id} value={q.id}>
-              {q.name}
-            </option>
-          ))}
-        </select>
+        <div>
+          <label htmlFor={speedSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+            Kecepatan audio
+          </label>
+          <select
+            id={speedSelectId}
+            value={String(playbackSpeed)}
+            onChange={handleSpeedChange}
+            className={`min-h-11 text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
+          >
+            {SPEED_OPTIONS.map((speed) => (
+              <option key={speed} value={String(speed)}>
+                {speed}x
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="min-w-0">
+          <label htmlFor={qoriSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+            Qari
+          </label>
+          <select
+            id={qoriSelectId}
+            value={selectedQori}
+            onChange={handleQoriChange}
+            className={`min-h-11 max-w-full text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
+          >
+            {QORI_LIST.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        Pengulangan berlaku untuk tiap ayat sebelum audio lanjut ke ayat berikutnya.
+        Pilihan Terus mengulang ayat yang sama sampai Anda menekan jeda atau menutup bantuan.
+      </p>
     </div>
   );
 };

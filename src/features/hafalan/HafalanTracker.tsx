@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useHafalan } from "./hooks/useHafalan.ts";
 import { audioService } from "../../services/audio.service.ts";
 import { UserSelection } from "./components/UserSelection.tsx";
@@ -7,7 +7,12 @@ import { Dashboard } from "./components/Dashboard.tsx";
 import { AddItem } from "./components/AddItem.tsx";
 import { ReviewSession } from "./components/ReviewSession.tsx";
 import { useToast } from "../../components/ui/Toast.tsx";
-import type { HafalanSkillLevel } from "../../types.ts";
+import { getDailyLoad, getMaxAyatByLevel } from "./logic/hafalan.service.ts";
+import type {
+  HafalanItem,
+  HafalanSkillLevel,
+  ReviewSubmissionDetail,
+} from "../../types.ts";
 
 const HafalanTracker: React.FC = () => {
   const {
@@ -17,6 +22,7 @@ const HafalanTracker: React.FC = () => {
     loading,
     activeSessionItem,
     isPracticeMode,
+    sessionInitialAyah,
     actions,
   } = useHafalan();
 
@@ -25,6 +31,22 @@ const HafalanTracker: React.FC = () => {
   // Local State for UI Feedback
   const [earnedBadgesQueue, setEarnedBadgesQueue] = useState<string[]>([]);
 
+  // Root cause of the trapped session screen: switching screens inside
+  // hafalan kept the page scroll position, so the session bar opened
+  // underneath the sticky main header. Every view change starts at the
+  // top of the page again.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  // Remaining daily quota in ayahs of load: the daily capacity for the
+  // profile level minus the load of items created today. Never negative.
+  const remainingQuota = useMemo(() => {
+    if (!state.profile) return 0;
+    const dailyCapacity = getMaxAyatByLevel(state.profile.skillLevel);
+    return Math.max(0, dailyCapacity - getDailyLoad(state.items));
+  }, [state.profile, state.items]);
+
   // Wrapper Handlers
   const handleCreateUser = (
     name: string,
@@ -32,38 +54,55 @@ const HafalanTracker: React.FC = () => {
     target: number
   ) => {
     actions.createUser(name, level, target);
-    showToast(`Profil ${name} berhasil dibuat!`, "success");
+    showToast(`Profil ${name} berhasil dibuat.`, "success");
   };
 
-  const handleStartReview = (item: any) => {
+  const handleStartReview = (item: HafalanItem) => {
     audioService.playClick();
     actions.startReview(item);
   };
 
-  const handleStartPractice = (item: any) => {
+  const handleStartPractice = (item: HafalanItem) => {
     audioService.playClick();
     actions.startPractice(item);
   };
 
-  const handleSubmitReview = (result: "success" | "fail") => {
-    const res = actions.submitReview(result);
+  const handleSubmitReview = (
+    result: "success" | "fail",
+    detail?: ReviewSubmissionDetail
+  ) => {
+    const res = actions.submitReview(result, detail);
+    if (!res) return;
+
+    // The toast names every XP source, and the breakdown adds up to the
+    // total shown first. No XP appears without its source.
+    const receipt = res.xpBreakdown
+      .map((entry) =>
+        entry.xp > 0 ? `${entry.label}: +${entry.xp} XP` : entry.label
+      )
+      .join(". ");
 
     if (result === "success") {
       audioService.playSuccessMajor();
-      showToast(`Murajaah Sukses! +${res?.xpGained} XP`, "success");
+      showToast(`Murajaah lancar. +${res.xpGained} XP. ${receipt}`, "success");
     } else {
       audioService.playFail();
-      showToast("Tetap Semangat! +1 XP", "info");
+      showToast(
+        `Tetap semangat, usaha Anda tetap dihitung. +${res.xpGained} XP. ${receipt}`,
+        "info"
+      );
     }
 
-    if (res?.badgesEarned.length) {
+    if (res.badgesEarned.length) {
       setEarnedBadgesQueue(res.badgesEarned);
     }
   };
 
   if (loading)
     return (
-      <div className="text-center py-12 text-indigo-600">Memuat data...</div>
+      <div className="text-center py-12 text-teal-700 dark:text-teal-300">
+        Memuat data...
+      </div>
     );
 
   return (
@@ -73,6 +112,7 @@ const HafalanTracker: React.FC = () => {
           users={usersList}
           onSelect={actions.selectUser}
           onDelete={actions.deleteUser}
+          onRestoreDeletedUser={actions.restoreDeletedUser}
           onCreateClick={() => actions.setView("create_user")}
         />
       )}
@@ -95,6 +135,10 @@ const HafalanTracker: React.FC = () => {
           onLogout={actions.logout}
           earnedBadgesQueue={earnedBadgesQueue}
           onClearBadges={() => setEarnedBadgesQueue([])}
+          onDeleteItem={actions.deleteItem}
+          onUpdateItemRange={actions.updateItemRange}
+          onMarkTutorialSeen={actions.markTutorialSeen}
+          onDismissReminder={actions.dismissReminder}
         />
       )}
 
@@ -103,17 +147,22 @@ const HafalanTracker: React.FC = () => {
           state={state}
           onBack={() => actions.setView("dashboard")}
           onAddItem={actions.addItem}
-          onBadgeEarned={(badges) => setEarnedBadgesQueue(badges)}
+          onBadgeEarned={(badges: string[]) => setEarnedBadgesQueue(badges)}
         />
       )}
 
-      {view === "review_session" && activeSessionItem && (
+      {view === "review_session" && activeSessionItem && state.profile && (
         <ReviewSession
           item={activeSessionItem}
           isPractice={isPracticeMode}
-          onExit={() => actions.setView("dashboard")}
+          profile={state.profile}
+          remainingQuota={remainingQuota}
+          onUpdateProfileFields={actions.updateProfileFields}
+          onExit={actions.exitSession}
           onCompletePractice={actions.finishPractice}
           onSubmitReview={handleSubmitReview}
+          initialAyah={sessionInitialAyah}
+          onAyahChange={actions.reportSessionAyah}
         />
       )}
     </>

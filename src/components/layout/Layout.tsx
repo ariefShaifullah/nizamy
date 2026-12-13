@@ -1,25 +1,45 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 // @ts-ignore
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { GlobalSettings } from '../../features/settings/components/GlobalSettings.tsx';
 import { LegalModal, type LegalType } from '../../features/settings/components/LegalModal.tsx';
 import { VoiceAssistant } from '../ui/VoiceAssistant.tsx';
 import { useNizamyVoice } from '../../hooks/useNizamyVoice.ts';
-import { FaSun, FaMoon, FaCog, FaArrowLeft, FaShieldAlt, FaFileContract, FaMicrophone } from 'react-icons/fa';
+import { FaSun, FaMoon, FaCog, FaArrowLeft, FaShieldAlt, FaFileContract, FaMicrophone, FaMicrophoneSlash } from 'react-icons/fa';
 
 export const Header: React.FC = () => {
     const { toggleTheme, isDark } = useTheme();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-    // Voice Assistant Logic
-    const { isListening, status, transcript, feedback, startListening, stopListening, isSupported } = useNizamyVoice();
+    // Asisten Suara. State hanya hidup di memori, tidak pernah disimpan,
+    // jadi reload dan Reset Total selalu kembali ke state mati.
+    const {
+        isListening,
+        isActive: isVoiceActive,
+        status,
+        transcript,
+        interimTranscript,
+        finalTranscript,
+        feedback,
+        errorMessage,
+        startListening,
+        stopListening,
+        isSupported,
+    } = useNizamyVoice();
+
+    // Reset Total di Pengaturan mengumumkan dirinya lewat event ini
+    // supaya mikrofon ikut mati sebelum halaman dimuat ulang.
+    useEffect(() => {
+        const handleReset = () => stopListening();
+        window.addEventListener('nizamy:reset-total', handleReset);
+        return () => window.removeEventListener('nizamy:reset-total', handleReset);
+    }, [stopListening]);
 
     const location = useLocation();
-    const navigate = useNavigate();
     const isHome = location.pathname === '/';
 
-    // Unified teal color for all pages — no more per-route color chaos
+    // Satu warna teal untuk semua halaman, sesuai DESIGN.md.
     const titleColor = 'text-teal-600 dark:text-teal-400';
 
     // Simple subtitle map
@@ -46,6 +66,21 @@ export const Header: React.FC = () => {
         WebkitMaskPosition: 'center'
     };
 
+    const voiceButtonLabel =
+        status === 'listening'
+            ? 'Asisten Suara sedang mendengarkan. Ketuk untuk berhenti.'
+            : status === 'processing'
+              ? 'Asisten Suara sedang memproses perintah. Ketuk untuk berhenti.'
+              : 'Nyalakan Asisten Suara';
+
+    const handleVoiceToggle = () => {
+        if (isVoiceActive) {
+            stopListening();
+        } else {
+            startListening();
+        }
+    };
+
     const handleToggle = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -56,7 +91,7 @@ export const Header: React.FC = () => {
         <>
             <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg fixed top-0 left-0 right-0 z-header border-b border-slate-200 dark:border-slate-800 transition-colors duration-200 pt-[env(safe-area-inset-top)]">
                 <div className="container mx-auto px-4 py-2.5 md:py-3 flex justify-between items-center">
-                    <Link to="/" className="flex items-center space-x-2.5 hover:opacity-80 transition-opacity focus:outline-none min-w-0">
+                    <Link to="/" aria-label="NIZAMY, kembali ke Beranda" className="flex items-center space-x-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11 rounded-xl">
                         <div className="md:hidden shrink-0">
                             {isHome ? (
                                 <div
@@ -78,7 +113,7 @@ export const Header: React.FC = () => {
                         <div className="text-left min-w-0">
                             <p className={`text-base md:text-xl font-extrabold tracking-tight leading-none ${titleColor}`}>NIZAMY</p>
                             {!isHome && (
-                                <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider font-medium mt-0.5 truncate max-w-[140px] md:max-w-none">
+                                <p className="text-[11px] text-slate-600 dark:text-slate-300 uppercase tracking-wider font-semibold mt-0.5 truncate max-w-[140px] md:max-w-none">
                                     {subtitle}
                                 </p>
                             )}
@@ -86,33 +121,58 @@ export const Header: React.FC = () => {
                     </Link>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                        {/* Voice Trigger */}
-                        {isSupported && (
-                            <button
-                                onClick={startListening}
-                                className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/20 text-teal-600 dark:text-teal-400 hover:bg-teal-100 dark:hover:bg-teal-900/30 border border-teal-200 dark:border-teal-800 transition-all flex items-center justify-center active:scale-95 shadow-sm"
-                                aria-label="Voice Assistant"
-                            >
-                                <span className="icon-wrapper w-4 h-4 flex items-center justify-center"><FaMicrophone /></span>
-                            </button>
-                        )}
+                        {/* Pemicu Asisten Suara. Selalu tampil: bila peramban
+                            tidak mendukung, panel menjelaskan dengan jujur. */}
+                        <button
+                            type="button"
+                            onClick={handleVoiceToggle}
+                            aria-pressed={isVoiceActive}
+                            aria-label={voiceButtonLabel}
+                            title="Asisten Suara"
+                            className={`min-w-11 h-11 px-3 rounded-xl border transition-colors flex items-center justify-center gap-2 active:scale-95 ${
+                                isVoiceActive
+                                    ? 'bg-teal-700 dark:bg-teal-600 text-white border-teal-700 dark:border-teal-600 shadow-sm'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
+                            }`}
+                        >
+                            <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
+                                {status === 'processing' ? (
+                                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                                ) : isVoiceActive ? (
+                                    <FaMicrophone />
+                                ) : (
+                                    <FaMicrophoneSlash />
+                                )}
+                            </span>
+                            <span className="hidden sm:inline text-xs font-bold">
+                                {status === 'listening'
+                                    ? 'Mendengarkan'
+                                    : status === 'processing'
+                                      ? 'Memproses'
+                                      : 'Asisten Suara'}
+                            </span>
+                        </button>
 
                         {/* Theme Toggle */}
                         <button
                             onClick={handleToggle}
-                            className="w-9 h-9 flex rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all items-center justify-center active:scale-95"
+                            className="w-11 h-11 flex rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors items-center justify-center active:scale-95"
                             aria-label={isDark ? "Ubah ke Mode Terang" : "Ubah ke Mode Gelap"}
                         >
                             {isDark ? (
                                 <div className="text-yellow-500 icon-wrapper w-4 h-4 flex items-center justify-center"><FaSun /></div>
                             ) : (
-                                <div className="text-slate-500 icon-wrapper w-4 h-4 flex items-center justify-center"><FaMoon /></div>
+                                <div className="text-slate-600 dark:text-slate-300 icon-wrapper w-4 h-4 flex items-center justify-center"><FaMoon /></div>
                             )}
                         </button>
 
                         <button
-                            onClick={() => setIsSettingsOpen(true)}
-                            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all flex items-center justify-center active:scale-95"
+                            type="button"
+                            onClick={() => {
+                                stopListening();
+                                setIsSettingsOpen(true);
+                            }}
+                            className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center active:scale-95"
                             aria-label="Pengaturan Aplikasi"
                         >
                             <span className="icon-wrapper w-4 h-4 flex items-center justify-center"><FaCog /></span>
@@ -127,7 +187,11 @@ export const Header: React.FC = () => {
                 isListening={isListening}
                 status={status}
                 transcript={transcript}
+                interimTranscript={interimTranscript}
+                finalTranscript={finalTranscript}
                 feedback={feedback}
+                errorMessage={errorMessage}
+                isSupported={isSupported}
                 onStop={stopListening}
                 onRestart={startListening}
             />
@@ -142,22 +206,22 @@ export const Footer: React.FC = () => {
         <>
             <footer className="hidden md:block text-center py-6 mt-12 border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 transition-colors duration-200">
                 <div className="container mx-auto px-4">
-                    <div className="flex justify-center gap-6 mb-3 text-xs font-medium text-slate-400 dark:text-slate-500">
+                    <div className="flex justify-center gap-2 mb-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
                         <button
                             onClick={() => setLegalType('terms')}
-                            className="hover:text-teal-600 dark:hover:text-teal-400 transition-colors flex items-center gap-1.5"
+                            className="min-h-11 px-3 rounded-lg hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                         >
                             <span className="icon-wrapper w-3 h-3"><FaFileContract /></span> Syarat & Ketentuan
                         </button>
                         <button
                             onClick={() => setLegalType('privacy')}
-                            className="hover:text-teal-600 dark:hover:text-teal-400 transition-colors flex items-center gap-1.5"
+                            className="min-h-11 px-3 rounded-lg hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                         >
                             <span className="icon-wrapper w-3 h-3"><FaShieldAlt /></span> Kebijakan Privasi
                         </button>
                     </div>
-                    <p className="text-slate-400 dark:text-slate-500 text-xs">
-                        &copy; {new Date().getFullYear()} NIZAMY <span className="hidden sm:inline">· Islam Apps Suite</span>
+                    <p className="text-slate-600 dark:text-slate-300 text-[13px]">
+                        &copy; {new Date().getFullYear()} NIZAMY <span className="hidden sm:inline">· Suite Aplikasi Islam</span>
                     </p>
                 </div>
             </footer>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { HafalanState, HafalanItem } from "../../../types.ts";
 import { useSurahData, type SurahInfo } from "../../../hooks/useSurahData.ts";
 import { audioService } from "../../../services/audio.service.ts";
@@ -12,7 +12,13 @@ import {
 } from "../logic/hafalan.service.ts";
 import { useToast } from "../../../components/ui/Toast.tsx";
 import { useDebounce } from "../../../hooks/useDebounce.ts";
-import { FaArrowLeft, FaChevronRight, FaSearch, FaCheck } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaChevronRight,
+  FaSearch,
+  FaCheck,
+  FaExclamationTriangle,
+} from "react-icons/fa";
 
 // Local helper to filter surahs by target Juz (uses reactive data)
 const filterSurahsByJuz = (surahs: SurahInfo[], targetJuz: number): SurahInfo[] => {
@@ -68,7 +74,10 @@ export const AddItem: React.FC<AddItemProps> = ({
     newAyahStart,
     newAyahEnd
   );
+  const selectedAyatCount = Math.max(0, newAyahEnd - newAyahStart + 1);
+  const hasHeavyAyat = currentSelectionLoad > selectedAyatCount;
   const isSelectionOverQuota = currentSelectionLoad > dailyRemaining;
+  const overQuotaBy = Math.max(0, currentSelectionLoad - dailyRemaining);
 
   // Use reactive surah data from hook
   const availableSurahs = useMemo(() => filterSurahsByJuz(allSurahs, profile.targetJuz), [allSurahs, profile.targetJuz]);
@@ -82,6 +91,21 @@ export const AddItem: React.FC<AddItemProps> = ({
       s.number.toString().includes(lower)
     );
   }, [debouncedSearchTerm, availableSurahs]);
+
+  // Pesan validasi dari service masih memakai register santai dan satuan
+  // lama, jadi teks yang ditampilkan ke pengguna dipetakan ulang di sini:
+  // register Anda dan satuan ayat.
+  const toDisplayError = (message: string): string => {
+    if (message.includes("udah masuk")) {
+      return "Ayat ini sudah masuk daftar hafalan Anda. Pilih rentang ayat lain.";
+    }
+    if (selectedSurahData) {
+      return `Nomor ayat belum tepat. Surat ${selectedSurahData.name} memiliki ${selectedSurahData.verses} ayat.`;
+    }
+    return "Nomor ayat belum tepat. Periksa kembali rentang ayat yang Anda pilih.";
+  };
+
+  const quotaWarningText = `Pilihan ini bebannya setara ${currentSelectionLoad} ayat, melebihi sisa kuota harian Anda (${dailyRemaining} ayat) sebesar ${overQuotaBy} ayat. Tetap menyimpan berarti melebihi target hari ini, dan murajaah Anda bisa menumpuk pada hari berikutnya.`;
 
   useEffect(() => {
     // Wait for surah data to load before initializing
@@ -195,13 +219,13 @@ export const AddItem: React.FC<AddItemProps> = ({
 
     if (validation.status === "error") {
       audioService.playFail();
-      showToast(validation.message, 'error');
+      showToast(toDisplayError(validation.message), 'error');
       return;
     }
 
     if (validation.status === "warning" && !force) {
       audioService.playFail();
-      setQuotaWarning(validation.message);
+      setQuotaWarning(quotaWarningText);
       return;
     }
 
@@ -215,7 +239,7 @@ export const AddItem: React.FC<AddItemProps> = ({
       audioService.playSuccess();
     }
 
-    showToast("Hafalan Baru Disimpan!", "success");
+    showToast("Hafalan baru Anda tersimpan.", "success");
   };
 
   const handleSelectSurah = (surahNum: number) => {
@@ -242,90 +266,93 @@ export const AddItem: React.FC<AddItemProps> = ({
     }
   };
 
+  const displayInputError = inputError ? toDisplayError(inputError) : null;
+
   return (
     <>
-      <div className="max-w-lg mx-auto bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
-        <div className="flex justify-between items-center mb-6">
+      <div className="max-w-lg mx-auto bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
+        <div className="flex justify-between items-start gap-4 mb-6">
           <div>
-            <h3 className="text-2xl font-bold text-slate-800 dark:text-white">Tambah Hafalan</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tambah Hafalan</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
               Mode:{" "}
-              <span className="font-bold text-indigo-600 dark:text-indigo-400">
+              <span className="font-bold text-teal-800 dark:text-teal-300">
                 {profile.skillLevel === "beginner"
                   ? "Santai"
                   : profile.skillLevel === "intermediate"
                     ? "Sedang"
                     : "Fokus"}
               </span>
-              <span className="mx-1">•</span>
-              Target: {dailyLimit} Poin/Hari
+              <span aria-hidden="true" className="mx-1">•</span>
+              Target: {dailyLimit} ayat per hari
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Kembali ke dashboard"
             onClick={() => {
               audioService.playClick();
               onBack();
             }}
-            className="bg-slate-100 dark:bg-slate-700 p-2 rounded-full text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 icon-wrapper w-9 h-9 flex items-center justify-center"
+            className="shrink-0 bg-slate-100 dark:bg-slate-700 rounded-full text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 icon-wrapper w-11 h-11 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
           >
-            <FaArrowLeft />
+            <FaArrowLeft aria-hidden="true" />
           </button>
         </div>
 
         {hasPending ? (
-          <div className="text-center py-8 px-4 bg-orange-50 dark:bg-orange-900/20 rounded-2xl border border-orange-100 dark:border-orange-800">
-            <div className="w-16 h-16 bg-white dark:bg-slate-700 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
-              🚧
-            </div>
-            <h4 className="text-lg font-bold text-orange-900 dark:text-orange-200 mb-2">
-              Tugas Numpuk Nih!
-            </h4>
-            <p className="text-orange-800/80 dark:text-orange-200/70 text-sm mb-6 leading-relaxed">
-              Masih ada {pendingNewItems.length} hafalan baru yang belum
-              dimurajaah. Kelarin dulu yuk biar hafalan makin kuat.
+          <div className="py-6 px-4 bg-amber-50 dark:bg-amber-900/30 rounded-xl border border-amber-300 dark:border-amber-700">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-amber-900 dark:text-amber-100 mb-2">
+              <FaExclamationTriangle aria-hidden="true" className="shrink-0" />
+              Murajaah Anda belum selesai
+            </h2>
+            <p className="text-amber-900 dark:text-amber-100 text-sm mb-6 leading-relaxed">
+              Masih ada {pendingNewItems.length} hafalan baru yang belum Anda murajaah.
+              Selesaikan dulu supaya hafalan Anda makin kuat sebelum menambah yang baru.
             </p>
             <button
+              type="button"
               onClick={() => {
                 audioService.playClick();
                 onBack();
               }}
-              className="w-full bg-orange-600 text-white font-bold py-3.5 rounded-xl hover:bg-orange-700 transition-colors shadow-lg shadow-orange-200 dark:shadow-none"
+              className="w-full min-h-11 bg-teal-700 text-white font-bold py-3.5 rounded-xl hover:bg-teal-800 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
             >
               Ke Jadwal Murajaah
             </button>
           </div>
         ) : isQuotaFull && !quotaWarning && !bypassQuota ? (
-          <div className="text-center py-8 px-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl border border-indigo-100 dark:border-indigo-800">
-            <div className="w-16 h-16 bg-white dark:bg-slate-700 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm">
-              🛑
-            </div>
-            <h4 className="text-lg font-bold text-indigo-900 dark:text-indigo-200 mb-2">
-              Kuota Harian Penuh
-            </h4>
-            <p className="text-indigo-800/80 dark:text-indigo-200/70 text-sm mb-6 leading-relaxed">
+          <div className="py-6 px-4 bg-amber-50 dark:bg-amber-900/30 rounded-xl border border-amber-300 dark:border-amber-700">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-amber-900 dark:text-amber-100 mb-2">
+              <FaExclamationTriangle aria-hidden="true" className="shrink-0" />
+              Kuota harian Anda sudah penuh
+            </h2>
+            <p className="text-amber-900 dark:text-amber-100 text-sm mb-6 leading-relaxed">
               {isMaxLevel
-                ? `Kamu udah nyampe batas rekomendasi (${dailyLimit} poin sehari). Istirahatin pikiran dulu ya biar hafalan hari ini nempel sempurna.`
-                : `Kamu udah nyampe batas ${dailyLimit} poin hari ini. Yakin mau nambah lagi?`}
+                ? `Anda sudah mencapai batas rekomendasi ${dailyLimit} ayat hari ini. Beristirahatlah dulu supaya hafalan hari ini melekat dengan baik.`
+                : `Anda sudah mencapai target ${dailyLimit} ayat hari ini. Menambah lagi berarti melebihi target dan bisa membuat murajaah Anda menumpuk.`}
             </p>
 
             <button
-              onClick={() => {
-                audioService.playClick();
-                setBypassQuota(true);
-              }}
-              className="mt-4 text-sm font-bold text-indigo-500 dark:text-indigo-300 hover:text-indigo-700 hover:underline block w-full"
-            >
-              Tetap Lanjut (Override)
-            </button>
-
-            <button
+              type="button"
               onClick={() => {
                 audioService.playClick();
                 onBack();
               }}
-              className="mt-3 text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 block w-full"
+              className="w-full min-h-11 bg-teal-700 text-white font-bold py-3.5 rounded-xl hover:bg-teal-800 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
             >
-              Balik ke Dashboard
+              Kembali ke Dashboard
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                audioService.playClick();
+                setBypassQuota(true);
+              }}
+              className="mt-3 w-full min-h-11 rounded-xl border border-amber-700 dark:border-amber-500 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-bold text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
+            >
+              Tetap Lanjut Melebihi Target
             </button>
           </div>
         ) : (
@@ -334,80 +361,130 @@ export const AddItem: React.FC<AddItemProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div
                   className={`text-center p-3 rounded-xl border ${dailyRemaining > 0
-                    ? "bg-indigo-50 dark:bg-indigo-900/20 border-indigo-100 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
-                    : "bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-800 text-red-700 dark:text-red-300"
+                    ? "bg-teal-50 dark:bg-teal-900/30 border-teal-200 dark:border-teal-700 text-teal-900 dark:text-teal-100"
+                    : "bg-red-50 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-900 dark:text-red-100"
                     }`}
                 >
                   <p className="text-xs font-bold uppercase tracking-wide">
-                    Sisa Kuota
+                    Sisa Kuota Hari Ini
                   </p>
-                  <p className="text-xl font-extrabold">
+                  <p className="text-xl font-extrabold mt-1">
                     {dailyRemaining}{" "}
-                    <span className="text-sm font-medium opacity-70">Poin</span>
+                    <span className="text-sm font-semibold">ayat</span>
+                  </p>
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold mt-1">
+                    {dailyRemaining > 0 ? (
+                      <>
+                        <FaCheck aria-hidden="true" /> Masih tersedia
+                      </>
+                    ) : (
+                      <>
+                        <FaExclamationTriangle aria-hidden="true" /> Kuota habis
+                      </>
+                    )}
                   </p>
                 </div>
                 <div
                   className={`text-center p-3 rounded-xl border ${isSelectionOverQuota
-                    ? "bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-800 text-amber-700 dark:text-amber-300"
-                    : "bg-slate-50 dark:bg-slate-700/50 border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    ? "bg-amber-50 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
+                    : "bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100"
                     }`}
                 >
                   <p className="text-xs font-bold uppercase tracking-wide">
-                    Beban Pilihan
+                    Beban Pilihan Anda
                   </p>
-                  <p className="text-xl font-extrabold">
+                  <p className="text-xl font-extrabold mt-1">
                     {currentSelectionLoad}{" "}
-                    <span className="text-sm font-medium opacity-70">Poin</span>
+                    <span className="text-sm font-semibold">ayat</span>
+                  </p>
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold mt-1">
+                    {isSelectionOverQuota ? (
+                      <>
+                        <FaExclamationTriangle aria-hidden="true" /> Melebihi sisa kuota
+                      </>
+                    ) : (
+                      <>
+                        <FaCheck aria-hidden="true" /> Dalam target
+                      </>
+                    )}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {hasHeavyAyat && (
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Pilihan Anda {selectedAyatCount} ayat, tetapi ayatnya panjang sehingga
+                bebannya dihitung setara {currentSelectionLoad} ayat.
+              </p>
+            )}
+
+            {isSelectionOverQuota && !quotaWarning && !displayInputError && (
+              <div
+                role="status"
+                className="flex items-start gap-2 bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 text-sm p-4 rounded-xl leading-relaxed"
+              >
+                <FaExclamationTriangle aria-hidden="true" className="mt-0.5 shrink-0" />
+                <p>
+                  Perhatian: pilihan ini melebihi sisa kuota harian Anda sebesar {overQuotaBy} ayat.
+                  Anda tetap bisa menyimpannya, tetapi murajaah Anda bisa menumpuk.
+                </p>
               </div>
             )}
 
             {isSuggestionMode && (
-              <div className="bg-linear-to-r from-indigo-500 to-purple-600 p-4 rounded-xl text-white shadow-md flex items-start animate-fade-in">
-                <span className="text-2xl mr-3">🚀</span>
-                <div>
-                  <h4 className="font-bold text-sm">
-                    {profile.targetJuz === 1 ? "Lanjut Rutin (Urut)" : "Lanjut Hafalan Terakhir"}
-                  </h4>
-                  <p className="text-xs opacity-90 mt-1 leading-relaxed">
-                    Otomatis lanjut dari ayat terakhir. Jaga momentum biar hafalan tetap nyambung!
-                  </p>
-                </div>
+              <div className="bg-teal-50 dark:bg-teal-900/30 border border-teal-200 dark:border-teal-700 p-4 rounded-xl text-teal-900 dark:text-teal-100">
+                <h2 className="font-bold text-sm">
+                  {profile.targetJuz === 1 ? "Lanjut Rutin (Urut)" : "Lanjut Hafalan Terakhir"}
+                </h2>
+                <p className="text-sm mt-1 leading-relaxed">
+                  Otomatis lanjut dari ayat terakhir Anda, supaya hafalan tetap bersambung.
+                </p>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">
+              <span className="block text-sm font-bold mb-2 text-slate-800 dark:text-slate-100">
                 Pilih Surat
-              </label>
+              </span>
               <button
+                type="button"
+                aria-label={selectedSurahData ? `Pilih surat, saat ini ${selectedSurahData.name}` : "Pilih surat"}
+                aria-haspopup="dialog"
                 onClick={() => {
                   audioService.playClick();
                   setIsSelectorOpen(true);
                 }}
-                className="w-full flex justify-between items-center border border-slate-200 dark:border-slate-600 rounded-xl p-4 bg-slate-50 dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-300 transition-all text-left group"
+                className="w-full min-h-11 flex justify-between items-center border border-slate-300 dark:border-slate-600 rounded-xl p-4 bg-slate-50 dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 hover:border-teal-600 transition-colors motion-reduce:transition-none text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
               >
                 <span className="flex items-center">
-                  <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-bold mr-3 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                  <span aria-hidden="true" className="w-8 h-8 rounded-full bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 flex items-center justify-center text-xs font-bold mr-3 group-hover:bg-teal-700 group-hover:text-white transition-colors motion-reduce:transition-none">
                     {selectedSurahData?.number}
                   </span>
-                  <span className="text-lg">{selectedSurahData?.name}</span>
+                  <span className="text-lg">
+                    {selectedSurahData?.name ?? (isSurahDataLoading ? "Memuat daftar surat..." : "Pilih surat")}
+                  </span>
                 </span>
-                <span className="icon-wrapper w-5 h-5 text-slate-400"><FaChevronRight /></span>
+                <span aria-hidden="true" className="icon-wrapper w-5 h-5 text-slate-600 dark:text-slate-300"><FaChevronRight /></span>
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">
+                <label htmlFor="ayah-start" className="block text-sm font-bold mb-2 text-slate-800 dark:text-slate-100">
                   Dari Ayat
                 </label>
                 <input
+                  id="ayah-start"
                   type="number"
-                  className={`w-full border rounded-xl p-4 font-bold text-center outline-none focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${inputError && inputError.includes("Ayat awal")
-                    ? "border-red-300 bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-200 focus:ring-red-200"
-                    : "border-slate-200 dark:border-slate-600 focus:border-indigo-500 focus:ring-indigo-200 dark:focus:ring-indigo-900"
+                  inputMode="numeric"
+                  min={1}
+                  max={selectedSurahData?.verses}
+                  aria-invalid={displayInputError ? true : undefined}
+                  aria-describedby={displayInputError ? "add-item-error" : undefined}
+                  className={`w-full min-h-11 border rounded-xl p-4 font-bold text-center outline-none focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${displayInputError
+                    ? "border-red-500 dark:border-red-400 focus:ring-red-500"
+                    : "border-slate-300 dark:border-slate-600 focus:border-teal-600 focus:ring-teal-600"
                     }`}
                   value={newAyahStart}
                   onChange={(e) => {
@@ -426,14 +503,20 @@ export const AddItem: React.FC<AddItemProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold mb-2 text-slate-700 dark:text-slate-300">
+                <label htmlFor="ayah-end" className="block text-sm font-bold mb-2 text-slate-800 dark:text-slate-100">
                   Sampai Ayat
                 </label>
                 <input
+                  id="ayah-end"
                   type="number"
-                  className={`w-full border rounded-xl p-4 font-bold text-center outline-none focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${inputError && !inputError.includes("Ayat awal")
-                    ? "border-red-300 bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-200 focus:ring-red-200"
-                    : "border-slate-200 dark:border-slate-600 focus:border-indigo-500 focus:ring-indigo-200 dark:focus:ring-indigo-900"
+                  inputMode="numeric"
+                  min={newAyahStart}
+                  max={selectedSurahData?.verses}
+                  aria-invalid={displayInputError ? true : undefined}
+                  aria-describedby={displayInputError ? "add-item-error" : undefined}
+                  className={`w-full min-h-11 border rounded-xl p-4 font-bold text-center outline-none focus:ring-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${displayInputError
+                    ? "border-red-500 dark:border-red-400 focus:ring-red-500"
+                    : "border-slate-300 dark:border-slate-600 focus:border-teal-600 focus:ring-teal-600"
                     }`}
                   value={newAyahEnd}
                   onChange={(e) => {
@@ -450,25 +533,32 @@ export const AddItem: React.FC<AddItemProps> = ({
               </div>
             </div>
 
-            {inputError && (
-              <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 text-xs font-bold p-3 rounded-lg text-center animate-pulse">
-                {inputError}
+            {displayInputError && (
+              <div id="add-item-error" role="alert" className="flex items-start gap-2 bg-red-50 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-red-900 dark:text-red-100 text-sm font-semibold p-3 rounded-xl leading-relaxed">
+                <FaExclamationTriangle aria-hidden="true" className="mt-0.5 shrink-0" />
+                <p>{displayInputError}</p>
               </div>
             )}
 
             {quotaWarning && (
-              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm p-4 rounded-xl text-center space-y-3">
-                <p className="font-medium leading-relaxed">{quotaWarning}</p>
-                <div className="flex gap-2 justify-center">
+              <div role="alert" className="bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 text-sm p-4 rounded-xl space-y-3">
+                <h2 className="flex items-center gap-2 font-bold">
+                  <FaExclamationTriangle aria-hidden="true" className="shrink-0" />
+                  Melebihi target harian Anda
+                </h2>
+                <p className="leading-relaxed">{quotaWarning}</p>
+                <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
                   <button
+                    type="button"
                     onClick={() => setQuotaWarning(null)}
-                    className="px-4 py-2 bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold hover:bg-amber-50 dark:hover:bg-slate-700"
+                    className="min-h-11 px-5 py-2 bg-white dark:bg-slate-800 border border-amber-700 dark:border-amber-500 text-amber-900 dark:text-amber-100 rounded-lg text-sm font-bold hover:bg-amber-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
                   >
-                    Batal
+                    Batal, Kurangi Ayat
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleAddItem(true)}
-                    className="px-4 py-2 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-600 shadow-sm"
+                    className="min-h-11 px-5 py-2 bg-amber-700 text-white rounded-lg text-sm font-bold hover:bg-amber-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
                   >
                     Tetap Simpan
                   </button>
@@ -478,12 +568,14 @@ export const AddItem: React.FC<AddItemProps> = ({
 
             {!quotaWarning && (
               <button
+                type="button"
                 onClick={() => handleAddItem(false)}
                 disabled={
                   !!inputError ||
                   (isQuotaFull && dailyRemaining === 0 && !bypassQuota)
                 }
-                className="w-full py-4 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xl shadow-indigo-200 dark:shadow-none transform active:scale-95 mt-4"
+                aria-describedby={displayInputError ? "add-item-error" : undefined}
+                className="w-full min-h-11 py-4 bg-teal-700 text-white rounded-xl font-bold hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 mt-4"
               >
                 {isSuggestionMode ? 'Simpan Lanjutan Hafalan' : 'Simpan Hafalan'}
               </button>
@@ -493,28 +585,39 @@ export const AddItem: React.FC<AddItemProps> = ({
       </div>
 
       {isSelectorOpen && (
-        <div className="fixed inset-0 z-60 bg-slate-900/50 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-800 w-full md:max-w-md h-[85vh] md:h-[600px] rounded-t-3xl md:rounded-3xl flex flex-col shadow-2xl overflow-hidden animate-fade-in-up border border-slate-200 dark:border-slate-700">
+        <div className="fixed inset-0 z-60 bg-slate-900/50 flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="surah-selector-title"
+            className="bg-white dark:bg-slate-800 w-full md:max-w-md h-[85vh] md:h-[600px] rounded-t-2xl md:rounded-2xl flex flex-col shadow-xl overflow-hidden animate-fade-in-up border border-slate-200 dark:border-slate-700"
+          >
 
-            <div className="p-4 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 z-sticky flex items-center justify-between">
-              <h3 className="font-bold text-lg text-slate-800 dark:text-white ml-2">Pilih Surat</h3>
+            <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 z-sticky flex items-center justify-between">
+              <h2 id="surah-selector-title" className="font-bold text-lg text-slate-900 dark:text-white ml-2">Pilih Surat</h2>
               <button
+                type="button"
+                aria-label="Tutup pilihan surat"
                 onClick={() => setIsSelectorOpen(false)}
-                className="p-2 bg-slate-100 dark:bg-slate-700 rounded-full text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 icon-wrapper w-9 h-9 flex items-center justify-center"
+                className="bg-slate-100 dark:bg-slate-700 rounded-full text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 icon-wrapper w-11 h-11 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
               >
-                <FaArrowLeft />
+                <FaArrowLeft aria-hidden="true" />
               </button>
             </div>
 
             <div className="p-4 pb-2 bg-white dark:bg-slate-800">
+              <label htmlFor="surah-search" className="sr-only">
+                Cari surat berdasarkan nama atau nomor
+              </label>
               <div className="relative">
-                <span className="absolute left-3 top-3 text-slate-400 icon-wrapper w-5 h-5">
+                <span aria-hidden="true" className="absolute left-3 top-3.5 text-slate-600 dark:text-slate-300 icon-wrapper w-5 h-5">
                   <FaSearch />
                 </span>
                 <input
-                  type="text"
-                  placeholder="Cari nama surat..."
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-white"
+                  id="surah-search"
+                  type="search"
+                  placeholder="Cari nama atau nomor surat"
+                  className="w-full min-h-11 pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none text-slate-900 dark:text-white"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   autoFocus
@@ -524,38 +627,47 @@ export const AddItem: React.FC<AddItemProps> = ({
 
             <div className="flex-1 overflow-y-auto p-2 custom-scrollbar bg-white dark:bg-slate-800">
               {filteredSurahs.length === 0 ? (
-                <div className="text-center py-10 text-slate-400">
-                  Surat tidak ditemukan.
+                <div className="text-center py-10 text-slate-600 dark:text-slate-300">
+                  Surat tidak ditemukan. Coba nama atau nomor surat lain.
                 </div>
               ) : (
-                filteredSurahs.map((s) => (
-                  <button
-                    key={s.number}
-                    onClick={() => handleSelectSurah(s.number)}
-                    className={`w-full flex items-center p-3 rounded-xl mb-1 transition-all ${selectedSurahNumber === s.number
-                      ? "bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-700/50 border border-transparent"
-                      }`}
-                  >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold mr-4 ${selectedSurahNumber === s.number
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300"
-                      }`}>
-                      {s.number}
-                    </div>
-                    <div className="flex-1 text-left">
-                      <h4 className={`font-bold text-base ${selectedSurahNumber === s.number ? "text-indigo-700 dark:text-indigo-300" : "text-slate-800 dark:text-white"}`}>
-                        {s.name}
-                      </h4>
-                      <p className="text-xs text-slate-400">
-                        {s.verses} Ayat
-                      </p>
-                    </div>
-                    {selectedSurahNumber === s.number && (
-                      <span className="icon-wrapper w-5 h-5 text-indigo-600 dark:text-indigo-400"><FaCheck /></span>
-                    )}
-                  </button>
-                ))
+                filteredSurahs.map((s) => {
+                  const isSelected = selectedSurahNumber === s.number;
+                  return (
+                    <button
+                      key={s.number}
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-label={`Pilih surat ${s.name}, ${s.verses} ayat${isSelected ? ", sedang dipilih" : ""}`}
+                      onClick={() => handleSelectSurah(s.number)}
+                      className={`w-full min-h-11 flex items-center p-3 rounded-xl mb-1 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${isSelected
+                        ? "bg-teal-50 dark:bg-teal-900/30 border border-teal-300 dark:border-teal-700"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-700/50 border border-transparent"
+                        }`}
+                    >
+                      <span aria-hidden="true" className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold mr-4 shrink-0 ${isSelected
+                        ? "bg-teal-700 text-white"
+                        : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"
+                        }`}>
+                        {s.number}
+                      </span>
+                      <span className="flex-1 text-left">
+                        <span className={`block font-bold text-base ${isSelected ? "text-teal-900 dark:text-teal-100" : "text-slate-900 dark:text-white"}`}>
+                          {s.name}
+                        </span>
+                        <span className="block text-sm text-slate-600 dark:text-slate-300">
+                          {s.verses} ayat
+                        </span>
+                      </span>
+                      {isSelected && (
+                        <span className="flex items-center gap-1.5 text-sm font-bold text-teal-800 dark:text-teal-200">
+                          <FaCheck aria-hidden="true" className="icon-wrapper w-4 h-4" />
+                          Dipilih
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>

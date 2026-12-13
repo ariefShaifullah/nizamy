@@ -1,109 +1,91 @@
-
 import { useEffect, useRef } from 'react';
-import { checkAndSendHafalanReminder } from '../services/hafalan-reminder.service.ts';
+import {
+  checkAndSendHafalanReminder,
+  hasEnabledReminderProfile,
+} from '../services/hafalan-reminder.service.ts';
 
 /**
- * Hook untuk mengelola hafalan reminder dengan optimasi performa
- * - Mendaftarkan periodic sync untuk background notifications (PWA)
- * - Check hanya saat visibility change (lebih hemat battery)
+ * Hook pengingat hafalan.
+ *
+ * Pengingat dijadwalkan oleh Profil hafalan (reminderEnabled dan
+ * reminderTime) dan hanya tampil bila izin notifikasi sudah diberikan.
+ * Hook ini tidak pernah meminta izin, supaya pengguna tidak diganggu
+ * prompt berulang. Izin diminta dari tindakan pengguna di UI.
+ *
+ * Pengecekan berjalan saat aplikasi dibuka, saat tab kembali terlihat,
+ * saat koneksi kembali, dan tiap 15 menit selama aplikasi terbuka.
+ * Service yang memutuskan apakah jam pengingat sudah lewat dan apakah
+ * masa tenang 7 hari setelah penolakan banner masih berjalan.
+ * Pengiriman saat aplikasi tertutup tidak dapat dijamin di web.
  */
 export const useHafalanReminder = () => {
   const lastCheckTime = useRef<number>(0);
   const checkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    // 1. Listen untuk message dari Service Worker (jika notif diklik/dikirim dari BG)
-    const handleSWMessage = (event: MessageEvent) => {
-      if (event.data && event.data.type === 'REMINDER_SENT') {
-        const date = event.data.date;
-        localStorage.setItem('nizamy_last_notif_date', date);
-      }
+    const performCheck = () => {
+      const now = Date.now();
+      // Batasi pengecekan paling sering sekali per menit dalam satu sesi.
+      if (now - lastCheckTime.current < 60 * 1000) return;
+      lastCheckTime.current = now;
+      checkAndSendHafalanReminder().catch((err) => {
+        console.debug('Pengecekan pengingat gagal:', err);
+      });
     };
 
+    // Pesan dari Service Worker bila notifikasi dikirim dari latar belakang.
+    const handleSWMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'REMINDER_SENT') {
+        localStorage.setItem('nizamy_last_notif_date', event.data.date);
+      }
+    };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', handleSWMessage);
     }
 
-    // 2. Initial check saat app dibuka
-    const initialCheckTimer = setTimeout(() => {
-      performCheck();
-    }, 3000); 
+    // Pengecekan awal sesaat setelah aplikasi dibuka.
+    const initialCheckTimer = setTimeout(performCheck, 3000);
 
-    // 3. Register Periodic Background Sync (CRITICAL UNTUK BACKGROUND NOTIF)
+    // Sinkronisasi latar belakang berkala hanya didaftarkan bila ada
+    // Profil yang mengaktifkan pengingat dan izin sudah diberikan.
+    // Ini upaya tambahan, bukan jaminan pengingat latar belakang.
     const registerPeriodicSync = async () => {
-      if ('serviceWorker' in navigator) {
-        try {
-          const registration = await navigator.serviceWorker.ready;
-          
-          // @ts-ignore - periodicSync types belum standar di TS
-          if (registration.periodicSync) {
-            // Minta izin status dulu
-            const status = await navigator.permissions.query({
-              // @ts-ignore
-              name: 'periodic-background-sync',
-            });
-
-            if (status.state === 'granted') {
-                // @ts-ignore
-                await registration.periodicSync.register('hafalan-reminder-sync', {
-                  minInterval: 12 * 60 * 60 * 1000, // Minimal 12 jam sekali (kebijakan browser)
-                });
-                console.debug('✅ Periodic sync registered');
-            }
-          }
-        } catch (error) {
-          // Fitur ini mungkin tidak didukung di semua browser (terutama iOS/Firefox)
-          console.debug('⚠️ Periodic sync setup failed:', error);
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        if (!(await hasEnabledReminderProfile())) return;
+        const registration = await navigator.serviceWorker.ready;
+        // @ts-ignore - periodicSync belum standar di tipe TypeScript
+        if (!registration.periodicSync) return;
+        const status = await navigator.permissions.query({
+          // @ts-ignore - nama izin ini belum standar di tipe TypeScript
+          name: 'periodic-background-sync',
+        });
+        if (status.state === 'granted') {
+          // @ts-ignore - periodicSync belum standar di tipe TypeScript
+          await registration.periodicSync.register('hafalan-reminder-sync', {
+            minInterval: 12 * 60 * 60 * 1000,
+          });
         }
+      } catch (error) {
+        console.debug('Sinkronisasi latar belakang tidak tersedia:', error);
       }
     };
-
     registerPeriodicSync();
 
-    // 4. Check saat user kembali ke tab (Foreground Check)
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        performCheck();
-      }
+      if (document.visibilityState === 'visible') performCheck();
     };
-
-    const handleOnline = () => {
-      performCheck();
-    };
-
-    const performCheck = () => {
-      const now = Date.now();
-      const hourInMs = 60 * 60 * 1000;
-      
-      // Throttle: hanya check jika sudah lewat 1 jam sejak check terakhir di sesi ini
-      if (now - lastCheckTime.current < hourInMs) {
-        return;
-      }
-
-      lastCheckTime.current = now;
-      
-      checkAndSendHafalanReminder().catch(err => {
-        console.debug('❌ Reminder check failed:', err);
-      });
-    };
-
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('online', handleOnline);
+    window.addEventListener('online', performCheck);
 
-    // 5. Fallback Interval (Jika app dibiarkan terbuka seharian)
-    const checkSmartTiming = () => {
-        const hour = new Date().getHours();
-        // Check di jam strategis (Pagi/Sore)
-        if ((hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 19)) {
-          performCheck();
-        }
-    };
-    checkIntervalRef.current = setInterval(checkSmartTiming, 2 * 60 * 60 * 1000);
+    // Selama aplikasi terbuka, cek berkala supaya jam pengingat pilihan
+    // pengguna tetap dihormati tanpa menunggu tab disembunyikan dulu.
+    checkIntervalRef.current = setInterval(performCheck, 15 * 60 * 1000);
 
     return () => {
       clearTimeout(initialCheckTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('online', performCheck);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('message', handleSWMessage);
       }

@@ -41,3 +41,5 @@ docs/*
 
 # Test coverage
 coverage/
+DESIGN.md
+FLOW.md

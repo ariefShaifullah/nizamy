@@ -96,14 +96,14 @@ export const notificationService = {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
       const options: ExtendedNotificationOptions = {
-          body: "Alhamdulillah, notifikasi NIZAMY sudah aktif. Kami akan mengingatkan jadwal murajaah kamu.",
+          body: "Alhamdulillah, notifikasi NIZAMY sudah aktif. Kami akan mengingatkan jadwal murajaah Anda.",
           icon: '/images/logo_nizamy.png?v=6',
           badge: '/images/logo_nizamy.png?v=6',
           tag: 'nizamy-test',
           renotify: true
       };
 
-      await notificationService._triggerNotification("Notifikasi Aktif ✅", options);
+      await notificationService._triggerNotification("Notifikasi Aktif", options);
   },
 
   // Kirim Notifikasi Lokal (Harian)
@@ -113,7 +113,8 @@ export const notificationService = {
     
     // Cek apakah sudah notifikasi hari ini
     const lastNotifDate = localStorage.getItem('nizamy_last_notif_date');
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 
     // Logic: Notifikasi hanya sekali sehari, KECUALI dipaksa (force)
     if (!force && lastNotifDate === today) return; 
@@ -123,13 +124,13 @@ export const notificationService = {
 
     // PRIORITAS 1: Ada jadwal Murajaah
     if (dueCount > 0) {
-        title = 'Waktunya Murajaah! 📖';
+        title = 'Waktunya Murajaah';
         body = `Ada ${dueCount} hafalan yang perlu diulang hari ini agar tidak lupa. Semangat!`;
     } 
     // PRIORITAS 2: Murajaah beres, tapi Target Harian belum habis
     else if (remainingQuota > 0) {
-        title = 'Target Belum Tuntas 🌱';
-        body = `Jadwal murajaah aman, tapi kamu masih punya sisa kuota ${remainingQuota} poin hari ini. Yuk tambah hafalan baru!`;
+        title = 'Target Belum Tuntas';
+        body = `Jadwal murajaah Anda aman, tetapi sisa target hari ini masih ${remainingQuota} ayat. Anda dapat menambah hafalan baru.`;
     }
     // PRIORITAS 3: Semua beres
     else {

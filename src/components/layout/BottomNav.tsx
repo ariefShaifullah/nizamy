@@ -44,7 +44,7 @@ export const BottomNav: React.FC = () => {
         <nav
             className="md:hidden fixed bottom-0 left-0 right-0 z-header bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] transition-colors duration-200"
             role="navigation"
-            aria-label="Menu Utama"
+            aria-label="Navigasi utama"
         >
             <div className="container mx-auto max-w-lg">
                 <div className="flex items-center justify-around h-14">
@@ -54,9 +54,9 @@ export const BottomNav: React.FC = () => {
                             <button
                                 key={item.path}
                                 onClick={() => navigate(item.path)}
-                                className={`flex flex-col items-center justify-center gap-0.5 w-16 h-full transition-colors duration-150 ${active
-                                    ? 'text-teal-600 dark:text-teal-400'
-                                    : 'text-slate-400 dark:text-slate-500 active:text-slate-600 dark:active:text-slate-300'
+                                className={`flex flex-col items-center justify-center gap-0.5 w-16 min-w-11 min-h-11 h-full rounded-xl transition-colors duration-150 ${active
+                                    ? 'text-teal-700 dark:text-teal-300'
+                                    : 'text-slate-600 dark:text-slate-300 active:text-slate-800 dark:active:text-white'
                                     }`}
                                 aria-label={item.label}
                                 aria-current={active ? 'page' : undefined}
@@ -64,7 +64,7 @@ export const BottomNav: React.FC = () => {
                                 <span className={`icon-wrapper w-5 h-5 flex items-center justify-center transition-transform duration-150 ${active ? 'scale-110' : ''}`}>
                                     {item.icon}
                                 </span>
-                                <span className={`text-[10px] font-medium leading-none ${active ? 'font-bold' : ''}`}>
+                                <span className={`text-[11px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
                                     {item.label}
                                 </span>
                             </button>

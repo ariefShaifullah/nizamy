@@ -1,5 +1,5 @@
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 // @ts-ignore
 import { useNavigate } from 'react-router-dom';
 import { voiceService } from '../services/voice.service.ts';
@@ -105,15 +105,87 @@ const parseHeirs = (text: string): string => {
 
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'success' | 'error' | 'standby';
 
+/**
+ * Pesan error bahasa Indonesia untuk setiap kode error Web Speech API.
+ * State suara hanya hidup di memori komponen ini. Tidak ada yang ditulis
+ * ke localStorage, sessionStorage, atau IndexedDB, jadi reload halaman
+ * dan Reset Total selalu mengembalikan asisten ke state mati.
+ */
+const VOICE_ERROR_MESSAGES: Record<string, string> = {
+  'not-supported':
+    'Peramban ini tidak mendukung pengenalan suara, jadi Asisten Suara tidak dapat mendengarkan. Coba gunakan Chrome atau Edge versi terbaru.',
+  'not-allowed':
+    'Izin mikrofon ditolak, jadi Asisten Suara tidak dapat mendengarkan. Izinkan mikrofon untuk situs ini lewat pengaturan peramban, lalu coba lagi.',
+  'service-not-allowed':
+    'Layanan pengenalan suara diblokir oleh peramban. Periksa izin mikrofon untuk situs ini, lalu coba lagi.',
+  'audio-capture':
+    'Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain. Periksa mikrofon Anda, lalu coba lagi.',
+  network:
+    'Koneksi ke layanan pengenalan suara gagal. Periksa koneksi internet Anda, lalu coba lagi.',
+  'start-failed':
+    'Asisten Suara gagal mulai mendengarkan. Tunggu sebentar, lalu coba lagi.',
+};
+
 export const useNizamyVoice = () => {
   const navigate = useNavigate();
-  
+
   const [status, setStatus] = useState<VoiceStatus>('idle');
-  const [transcript, setTranscript] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [finalTranscript, setFinalTranscript] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
-  
-  // Use ref to track processed text preventing dupes
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Ref cermin status supaya callback layanan suara tidak membaca
+  // closure lama. Closure lama inilah yang dulu membuat state macet:
+  // handler error memeriksa status saat tombol diklik (idle), bukan
+  // status terkini, sehingga state mendengarkan tidak pernah dilepas.
+  const statusRef = useRef<VoiceStatus>('idle');
   const processedTextRef = useRef<string>('');
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Nomor generasi sesi. Setiap mulai dan berhenti menaikkan nomor ini,
+  // sehingga callback atau timer dari sesi lama tidak dapat
+  // menghidupkan kembali panel setelah pengguna menekan Berhenti.
+  const sessionRef = useRef(0);
+
+  const isSupported = voiceService.checkSupport();
+
+  const updateStatus = useCallback((next: VoiceStatus) => {
+    statusRef.current = next;
+    setStatus(next);
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
+  }, []);
+
+  const schedule = useCallback((fn: () => void, delayMs: number, session: number) => {
+    const timer = setTimeout(() => {
+      if (sessionRef.current === session) fn();
+    }, delayMs);
+    timersRef.current.push(timer);
+  }, []);
+
+  const stopListening = useCallback(() => {
+    sessionRef.current += 1;
+    clearTimers();
+    voiceService.stop();
+    updateStatus('idle');
+    setInterimTranscript('');
+    setFinalTranscript('');
+    setFeedback(null);
+    setErrorMessage(null);
+    processedTextRef.current = '';
+  }, [clearTimers, updateStatus]);
+
+  // Komponen lepas dari layar berarti mikrofon dan timer ikut mati.
+  useEffect(() => {
+    return () => {
+      sessionRef.current += 1;
+      clearTimers();
+      voiceService.stop();
+    };
+  }, [clearTimers]);
 
   const findSurahByFuzzy = (input: string) => {
       const normalizedInput = normalizeText(input);
@@ -150,12 +222,9 @@ export const useNizamyVoice = () => {
     let targetUrl = '';
     let responseText = '';
 
-    // --- LOGIC PRIORITIES ---
-    
     // 1. GLOBAL SEARCH INTENT (Explicit "Cari ...")
     if (lowerText.startsWith('cari') || lowerText.startsWith('temukan')) {
         const query = lowerText.replace(/^(cari|temukan)\s+/, '').trim();
-        // Ignore if query is just empty or too short
         if (query.length > 2) {
             targetUrl = `/mushaf?q=${encodeURIComponent(query)}`;
             responseText = `Mencari "${query}" di Al-Quran`;
@@ -190,63 +259,54 @@ export const useNizamyVoice = () => {
              const heirs = parseHeirs(lowerText);
              if (heirs) params.append('heirs', heirs);
              targetUrl = `/faraidh?${params.toString()}`;
-             responseText = numVal ? `Menghitung Waris...` : `Menyiapkan form waris`;
+             responseText = numVal ? 'Menghitung Waris...' : 'Menyiapkan formulir waris';
         } else {
              targetUrl = '/faraidh';
-             responseText = "Membuka Waris";
+             responseText = 'Membuka Waris';
         }
     }
     // 4. Hafalan
-    else if (lowerText.match(/hafalan|murajaah|hafal|srs/)) { 
-        targetUrl = '/hafalan'; 
-        responseText = "Membuka Hafalan"; 
+    else if (lowerText.match(/hafalan|murajaah|hafal|srs/)) {
+        targetUrl = '/hafalan';
+        responseText = 'Membuka Hafalan';
     }
     // 5. Amal Yaumi
-    else if (lowerText.match(/amal|yaumi|ibadah|harian|daily/)) { 
-        targetUrl = '/amal'; 
-        responseText = "Membuka Amal Yaumi"; 
+    else if (lowerText.match(/amal|yaumi|ibadah|harian|daily/)) {
+        targetUrl = '/amal';
+        responseText = 'Membuka Amal Yaumi';
     }
     // 6. HEDE / Financial
-    else if (lowerText.match(/halal|audit|ekonomi|klinik|hede/)) { 
-        targetUrl = '/hede'; 
-        responseText = "Membuka Klinik Finansial"; 
+    else if (lowerText.match(/halal|audit|ekonomi|klinik|hede/)) {
+        targetUrl = '/hede';
+        responseText = 'Membuka Klinik Finansial';
     }
     // 7. Sholat & Kiblat
     else if (lowerText.match(/kiblat|arah|kompas|qibla/)) {
          targetUrl = '/sholat?tab=qibla';
-         responseText = "Membuka Kompas Kiblat";
+         responseText = 'Membuka Kompas Kiblat';
     }
     else if (lowerText.match(/sholat|solat|jadwal|waktu/)) {
          targetUrl = '/sholat?tab=calendar';
-         responseText = "Membuka Jadwal Sholat";
+         responseText = 'Membuka Jadwal Sholat';
     }
     // 8. Beranda
-    else if (lowerText.match(/beranda|home|depan|menu utama/)) { 
-        targetUrl = '/'; 
-        responseText = "Ke Beranda"; 
+    else if (lowerText.match(/beranda|home|depan|menu utama/)) {
+        targetUrl = '/';
+        responseText = 'Ke Beranda';
     }
     // 9. Mushaf (Open Specific Surah/Ayah)
     else {
-        // Try parsing surah command like "Buka Surat Yasin" or just "Yasin"
-        // We strip common words to isolate the query
         let rawQuery = lowerText.replace(/\b(buka|baca|surat|surah|ayat|qs|ke|yang|namanya)\b/g, '').trim();
-        
+
         let ayahNumber: number | null = null;
-        
-        // Check for ayah number pattern first
+
         const numberMatch = rawQuery.match(/\d+/);
         if (numberMatch) {
-            // Check if user said "Ayat 5"
             if (lowerText.includes('ayat')) {
                  const parts = lowerText.split('ayat');
-                 // Check right side of 'ayat'
                  if (parts[1]) ayahNumber = parseIndonesianNumber(parts[1]);
-                 // Remove the number from query for surah search
                  rawQuery = rawQuery.replace(numberMatch[0], '').trim();
             } else {
-                 // Or just appended number "Al Baqarah 5"
-                 // This is risky, could be Surah 5. But usually people say name then number.
-                 // We'll treat trailing number as ayah if we find a surah match
                  ayahNumber = parseInt(numberMatch[0]);
                  rawQuery = rawQuery.replace(numberMatch[0], '').trim();
             }
@@ -254,7 +314,6 @@ export const useNizamyVoice = () => {
 
         const surah = findSurahByFuzzy(rawQuery);
         if (surah) {
-            // Handle special cases aliases mapping to specific ayah (e.g. Ayat Kursi)
             if (!ayahNumber) {
                 const aliasKey = normalizeText(rawQuery);
                 if (aliasKey.includes('kursi')) ayahNumber = 255;
@@ -272,91 +331,112 @@ export const useNizamyVoice = () => {
   };
 
   const startListening = useCallback(() => {
+    // Jujur bila Web Speech API tidak ada: panel menjelaskan, tombol
+    // tetap mati, tidak ada pura-pura mendengarkan.
+    if (!isSupported) {
+      clearTimers();
+      updateStatus('error');
+      setInterimTranscript('');
+      setFinalTranscript('');
+      setFeedback(null);
+      setErrorMessage(VOICE_ERROR_MESSAGES['not-supported']);
+      return;
+    }
+
+    sessionRef.current += 1;
+    const session = sessionRef.current;
+    clearTimers();
     setFeedback(null);
-    setTranscript('');
+    setErrorMessage(null);
+    setInterimTranscript('');
+    setFinalTranscript('');
     processedTextRef.current = '';
-    setStatus('listening');
+    updateStatus('listening');
     audioService.playClick();
 
     voiceService.start(
         (text, isFinal) => {
-            setTranscript(text);
-            
-            if (isFinal) {
-                // Prevent duplicate processing of the same command
-                if (text === processedTextRef.current) return;
-                processedTextRef.current = text;
+            if (sessionRef.current !== session) return;
 
-                setStatus('processing');
-                
-                // Simulate processing delay for better UX feel
-                setTimeout(() => {
-                    const result = processCommand(text);
-                    if (result) {
-                        setStatus('success');
-                        setFeedback(result.text);
-                        audioService.playSuccess();
-                        
-                        // DELAY NAVIGATION: Biarkan user membaca feedback "Sukses" sejenak
-                        setTimeout(() => {
-                            // Stop service completely before navigation
-                            stopListening();
-                            navigate(result.url);
-                        }, 1500);
-                    } else {
-                        setStatus('error');
-                        setFeedback("Maaf, perintah tidak dikenali.");
-                        audioService.playFail();
-                        
-                        // Return to standby so user can try again
-                        setTimeout(() => {
-                            setStatus('standby');
-                            setFeedback(null);
-                        }, 2000);
-                    }
-                }, 500);
+            if (!isFinal) {
+                setInterimTranscript(text);
+                return;
             }
+
+            // Cegah perintah yang sama diproses dua kali. Layanan suara
+            // mengirim transkrip akhir sekali lagi saat sesi berakhir.
+            if (text === processedTextRef.current) return;
+            processedTextRef.current = text;
+            setFinalTranscript(text);
+            setInterimTranscript('');
+            updateStatus('processing');
+
+            schedule(() => {
+                const result = processCommand(text);
+                if (result) {
+                    updateStatus('success');
+                    setFeedback(result.text);
+                    audioService.playSuccess();
+
+                    schedule(() => {
+                        stopListening();
+                        navigate(result.url);
+                    }, 1500, session);
+                } else {
+                    // Tetap di state error sampai pengguna menutup atau
+                    // mencoba lagi, supaya pesan sempat dibaca.
+                    updateStatus('error');
+                    setErrorMessage(
+                      'Perintah tidak dikenali. Coba ucapkan contoh perintah di bawah ini.'
+                    );
+                    audioService.playFail();
+                }
+            }, 500, session);
         },
         (error) => {
-            // Jika not allowed, langsung idle agar tidak freeze UI
-            if (error === 'not-allowed' || error === 'service-not-allowed') {
-                setStatus('idle');
-            } else {
-                // Error lain (no speech, network) masuk standby
-                // Check if we are currently 'listening' before changing state to avoid race conditions
-                if (status === 'listening') setStatus('standby');
-            }
+            if (sessionRef.current !== session) return;
+            // 'aborted' dan 'no-speech' bukan kegagalan pengguna.
+            // Keduanya ditangani handler akhir sesi di bawah.
+            if (error === 'aborted' || error === 'no-speech') return;
+
+            updateStatus('error');
+            setErrorMessage(
+              VOICE_ERROR_MESSAGES[error] ??
+                'Asisten Suara mengalami kendala. Coba lagi sebentar lagi.'
+            );
+            audioService.playFail();
         },
         () => {
-            // On End (Microphone off)
-            // Wait slightly to ensure no pending result is being processed
-            setTimeout(() => {
-                setStatus(prev => {
-                    // Jika sesi mati saat listening (biasanya silence timeout browser), masuk standby
-                    // Tapi jika sudah 'processing' atau 'success', jangan ubah.
-                    if (prev === 'listening' && !processedTextRef.current) return 'standby';
-                    return prev;
-                });
-            }, 300);
+            if (sessionRef.current !== session) return;
+            // Mikrofon mati tanpa transkrip akhir, biasanya karena
+            // hening terlalu lama. Masuk siaga dengan penjelasan,
+            // bukan diam-diam kembali mati atau macet mendengarkan.
+            schedule(() => {
+                if (statusRef.current === 'listening' && !processedTextRef.current) {
+                    updateStatus('standby');
+                }
+            }, 300, session);
         }
     );
-  }, [navigate, status]);
-
-  const stopListening = useCallback(() => {
-    voiceService.stop(); 
-    setStatus('idle');
-    setTranscript('');
-    setFeedback(null);
-    processedTextRef.current = '';
-  }, []);
+    // processCommand hanya memakai fungsi murni dan data statis.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigate, isSupported, clearTimers, schedule, stopListening, updateStatus]);
 
   return {
+    // Panel tampil untuk semua state selain mati. Nama lama dipertahankan
+    // supaya pemanggil yang ada tidak berubah arti.
     isListening: status !== 'idle',
+    // Mikrofon benar-benar aktif hanya pada dua state ini. Inilah yang
+    // menentukan aria-pressed pada tombol header.
+    isActive: status === 'listening' || status === 'processing',
     status,
-    transcript,
+    transcript: finalTranscript || interimTranscript,
+    interimTranscript,
+    finalTranscript,
     feedback,
+    errorMessage,
     startListening,
     stopListening,
-    isSupported: voiceService.checkSupport()
+    isSupported,
   };
 };

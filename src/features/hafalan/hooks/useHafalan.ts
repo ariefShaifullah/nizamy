@@ -14,7 +14,7 @@ import {
     recordReviewActivity, deleteHafalanItem, updateHafalanItemRange,
     restoreDeletedUser as serviceRestoreDeletedUser,
     saveActiveSession, loadActiveSession, clearActiveSession,
-    saveLastUserId, clearLastUserId, normalizeProfileName,
+    saveLastUserId, loadLastUserId, clearLastUserId, normalizeProfileName,
 } from '../logic/hafalan.service.ts';
 import { BADGES, WEEKLY_CHALLENGE_TARGET } from '../constants.ts';
 import { useUserList } from './useUserList.ts';
@@ -101,6 +101,38 @@ export const useHafalan = () => {
 
         const saved = loadActiveSession();
         if (!saved) {
+            // Resume the last used profile straight into its
+            // dashboard. The picker stays reachable from the
+            // dashboard Profil button, and a last profile that no
+            // longer exists falls back to the picker.
+            const lastUserId = loadLastUserId();
+            if (lastUserId && usersList.some((u) => u.id === lastUserId)) {
+                (async () => {
+                    try {
+                        const userData = await loadUserData(lastUserId);
+                        if (userData && userData.profile) {
+                            setState({
+                                ...userData,
+                                gamification: checkGamificationSync(userData.gamification),
+                            });
+                            setView('dashboard');
+                        } else {
+                            clearLastUserId();
+                            setView('user_selection');
+                        }
+                    } catch (e) {
+                        setActionError(
+                            e instanceof Error
+                                ? e.message
+                                : "Data hafalan tidak bisa dimuat. Data Anda tidak dihapus."
+                        );
+                        setView('user_selection');
+                    } finally {
+                        setLoading(false);
+                    }
+                })();
+                return;
+            }
             setView(usersList.length === 0 ? 'create_user' : 'user_selection');
             setLoading(false);
             return;

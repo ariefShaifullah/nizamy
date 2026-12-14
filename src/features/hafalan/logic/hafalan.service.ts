@@ -539,7 +539,7 @@ export const saveLastUserId = (userId: string) => {
   }
 };
 
-const loadLastUserId = (): string | null => {
+export const loadLastUserId = (): string | null => {
   try {
     return localStorage.getItem(LAST_USER_STORAGE_KEY);
   } catch {

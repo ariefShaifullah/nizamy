@@ -197,23 +197,87 @@ const getRandomColor = () => {
   return colors[Math.floor(Math.random() * colors.length)];
 };
 
+// Storage reads must never hang the first screen forever. IndexedDB
+// can stall when another tab holds the database or the browser is
+// mid-upgrade; without a bound, "Memuat data..." never ends and the
+// user gets no error and no retry. Every initial-load read races an
+// 8 second timeout and surfaces as an honest error instead.
+const STORAGE_TIMEOUT_MS = 8000;
+const withStorageTimeout = async <T>(promise: Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new Error(
+                "Penyimpanan browser tidak merespons. Tutup tab Nizamy lain lalu coba lagi."
+              )
+            ),
+          STORAGE_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
+// Every storage operation in this service is bounded, writes
+// included: a stalled IndexedDB write after profile creation used to
+// leave "Memuat data..." up forever because createUser awaited the
+// write and the profile-list refresh before clearing loading.
+const timedDbGet = <T>(key: string) => withStorageTimeout(dbGet<T>(key));
+const timedDbSet = (key: string, value: unknown) =>
+  withStorageTimeout(dbSet(key, value));
+const timedDbDel = (key: string) => withStorageTimeout(dbDel(key));
+
+const corruptDataError = () =>
+  new Error(
+    "Data hafalan tersimpan tidak terbaca. Data Anda tidak dihapus. Jangan buat Profil baru dulu, coba muat lagi atau hubungi dukungan."
+  );
+
 // Ensure DB is ready and migrated
 const initStorage = async () => {
-    await migrateFromLocalStorage();
+    await withStorageTimeout(migrateFromLocalStorage());
 };
 
 export const getAllUsers = async (): Promise<UserSummary[]> => {
-  try {
     await initStorage();
-    
-    const users = await dbGet<UserSummary[]>(STORAGE_KEY_USERS);
-    let userList = users || [];
+
+    const users = await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS);
+    // A stored value that is not a list is corruption, not an empty
+    // profile list. Returning [] here would silently land the user on
+    // "Buat Profil Baru", and creating one would overwrite the index
+    // and orphan the real saved data.
+    if (users !== undefined && !Array.isArray(users)) {
+      throw corruptDataError();
+    }
+    const validUsers = (users || []).filter(
+      (u) => u && typeof u.id === "string" && typeof u.name === "string"
+    );
+    if ((users || []).length > 0 && validUsers.length === 0) {
+      throw corruptDataError();
+    }
+    let userList = validUsers;
 
     // LEGACY MIGRATION: Check if old single-user data exists in LocalStorage and not yet migrated
     // This logic is kept for safety, though migrateFromLocalStorage should handle it.
     const oldData = localStorage.getItem(OLD_STORAGE_KEY);
     if (oldData && userList.length === 0) {
-      const parsedOld: HafalanState = JSON.parse(oldData);
+      let parsedOld: HafalanState;
+      try {
+        parsedOld = JSON.parse(oldData);
+      } catch {
+        // Invalid legacy JSON is corruption to report, never a reason
+        // to pretend no profile exists.
+        throw corruptDataError();
+      }
+      if (!parsedOld.profile) {
+        throw corruptDataError();
+      }
       if (parsedOld.profile) {
         const newId = generateId();
         const newUser: UserSummary = {
@@ -230,28 +294,24 @@ export const getAllUsers = async (): Promise<UserSummary[]> => {
 
         // Save to new structure in DB
         userList.push(newUser);
-        await dbSet(STORAGE_KEY_USERS, userList);
-        await dbSet(STORAGE_PREFIX_DATA + newId, parsedOld);
+        await timedDbSet(STORAGE_KEY_USERS, userList);
+        await timedDbSet(STORAGE_PREFIX_DATA + newId, parsedOld);
 
         // Remove old key
         localStorage.removeItem(OLD_STORAGE_KEY);
       }
     }
     return userList;
-  } catch (error) {
-    console.error("Error getting users:", error);
-    return [];
-  }
 };
 
 export const saveUserData = async (state: HafalanState) => {
   if (!state.profile?.userId) return;
 
   // 1. Save Data (Async)
-  await dbSet(STORAGE_PREFIX_DATA + state.profile.userId, state);
+  await timedDbSet(STORAGE_PREFIX_DATA + state.profile.userId, state);
 
   // 2. Update User Summary (Level, Last Login)
-  const users = await dbGet<UserSummary[]>(STORAGE_KEY_USERS) || [];
+  const users = await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS) || [];
   const userIndex = users.findIndex((u) => u.id === state.profile?.userId);
   if (userIndex >= 0) {
     users[userIndex].level = state.gamification.level;
@@ -260,14 +320,25 @@ export const saveUserData = async (state: HafalanState) => {
     if (users[userIndex].name !== state.profile.name) {
       users[userIndex].name = state.profile.name;
     }
-    await dbSet(STORAGE_KEY_USERS, users);
+    await timedDbSet(STORAGE_KEY_USERS, users);
   }
 };
 
 export const loadUserData = async (userId: string): Promise<HafalanState | null> => {
   await initStorage();
-  const data = await dbGet<HafalanState>(STORAGE_PREFIX_DATA + userId);
+  const data = await timedDbGet<HafalanState>(STORAGE_PREFIX_DATA + userId);
   if (!data) return null;
+  // Stored data without a profile, or with a non-list items field, is
+  // corruption. Throwing keeps the caller from treating the profile as
+  // gone; missing optional fields below are repaired with defaults.
+  if (
+    typeof data !== "object" ||
+    !data.profile ||
+    typeof data.profile !== "object" ||
+    (data.items !== undefined && !Array.isArray(data.items))
+  ) {
+    throw corruptDataError();
+  }
   // Data lama bisa menyimpan tanggal jadwal sebagai timestamp ISO penuh.
   // Samakan ke tanggal lokal saat dibaca. Tanggal YYYY-MM-DD yang sudah
   // benar tidak berubah, jadi jadwal lama tidak bergeser.
@@ -286,7 +357,14 @@ export const loadUserData = async (userId: string): Promise<HafalanState | null>
       };
     }),
     gamification: {
-      ...data.gamification,
+      xp: 0,
+      level: 1,
+      currentStreak: 0,
+      lastLoginDate: "",
+      badges: [],
+      weeklyChallengeProgress: 0,
+      weeklyChallengeTarget: WEEKLY_CHALLENGE_TARGET,
+      ...(data.gamification || {}),
       lastReviewDate: normalizeLocalDateOnly(data.gamification?.lastReviewDate),
       weekStartDate: normalizeLocalDateOnly(data.gamification?.weekStartDate),
     },
@@ -332,7 +410,7 @@ export const createNewUser = async (
   };
 
   // Add to User Index
-  const users = await dbGet<UserSummary[]>(STORAGE_KEY_USERS) || [];
+  const users = await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS) || [];
   const summary: UserSummary = {
     id: newId,
     name: profileName,
@@ -341,10 +419,10 @@ export const createNewUser = async (
     avatarColor: getRandomColor(),
   };
   users.push(summary);
-  await dbSet(STORAGE_KEY_USERS, users);
+  await timedDbSet(STORAGE_KEY_USERS, users);
 
   // Save Initial Data
-  await dbSet(STORAGE_PREFIX_DATA + newId, initialState);
+  await timedDbSet(STORAGE_PREFIX_DATA + newId, initialState);
 
   return initialState;
 };
@@ -362,10 +440,10 @@ let lastDeletedUser: DeletedUserSnapshot | null = null;
 export const deleteUser = async (
   userId: string
 ): Promise<UserSummary | null> => {
-  const users = (await dbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
+  const users = (await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
   const index = users.findIndex((u) => u.id === userId);
   const summary = index >= 0 ? users[index] : null;
-  const data = (await dbGet<HafalanState>(STORAGE_PREFIX_DATA + userId)) || null;
+  const data = (await timedDbGet<HafalanState>(STORAGE_PREFIX_DATA + userId)) || null;
 
   if (summary) {
     lastDeletedUser = { summary, index, data };
@@ -373,10 +451,10 @@ export const deleteUser = async (
 
   // 1. Remove from Index
   const updatedUsers = users.filter((u) => u.id !== userId);
-  await dbSet(STORAGE_KEY_USERS, updatedUsers);
+  await timedDbSet(STORAGE_KEY_USERS, updatedUsers);
 
   // 2. Remove Data
-  await dbDel(STORAGE_PREFIX_DATA + userId);
+  await timedDbDel(STORAGE_PREFIX_DATA + userId);
 
   // 3. A saved session or last-profile pointer for this profile is dead.
   if (loadActiveSession()?.userId === userId) clearActiveSession();
@@ -392,14 +470,14 @@ export const restoreDeletedUser = async (): Promise<UserSummary | null> => {
   if (!lastDeletedUser) return null;
   const { summary, index, data } = lastDeletedUser;
 
-  const users = (await dbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
+  const users = (await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
   if (!users.some((u) => u.id === summary.id)) {
     const at = Math.min(Math.max(index, 0), users.length);
     users.splice(at, 0, summary);
-    await dbSet(STORAGE_KEY_USERS, users);
+    await timedDbSet(STORAGE_KEY_USERS, users);
   }
   if (data) {
-    await dbSet(STORAGE_PREFIX_DATA + summary.id, data);
+    await timedDbSet(STORAGE_PREFIX_DATA + summary.id, data);
   }
 
   lastDeletedUser = null;
@@ -506,18 +584,18 @@ export const getStorageUsageBytes = async (): Promise<number> => {
           key.startsWith("nizamy_quran_verse_"))
     );
     for (const key of hafalanKeys) {
-      countValue(key, await dbGet(key));
+      countValue(key, await timedDbGet(key));
     }
   } catch {
     // dbKeys unavailable: fall back to the keys we can name, the profile
     // list and each profile's data. Cached verses cannot be enumerated
     // in this path, so the total is then a lower bound.
-    const users = (await dbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
+    const users = (await timedDbGet<UserSummary[]>(STORAGE_KEY_USERS)) || [];
     countValue(STORAGE_KEY_USERS, users);
     for (const user of users) {
       countValue(
         STORAGE_PREFIX_DATA + user.id,
-        await dbGet(STORAGE_PREFIX_DATA + user.id)
+        await timedDbGet(STORAGE_PREFIX_DATA + user.id)
       );
     }
   }
@@ -983,7 +1061,7 @@ export const fetchQuranVerses = async (
   // cached before translation existed are never read back.
   const dbKey = `${CACHE_PREFIX_VERSE}${surahNo}:${start}-${end}`;
   try {
-    const cachedData = await dbGet<HafalanVerse[]>(dbKey);
+    const cachedData = await timedDbGet<HafalanVerse[]>(dbKey);
     if (cachedData && cachedData.length > 0) {
       versesMemoryCache[cacheKey] = cachedData;
       return cachedData;
@@ -1061,7 +1139,7 @@ export const fetchQuranVerses = async (
     // never poison the cache for later visits.
     if (complete && translation && transliteration) {
       versesMemoryCache[cacheKey] = result;
-      dbSet(dbKey, result).catch((e) =>
+      timedDbSet(dbKey, result).catch((e) =>
         console.error("Cache save failed", e)
       );
     }

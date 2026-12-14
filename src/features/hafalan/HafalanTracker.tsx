@@ -20,6 +20,8 @@ const HafalanTracker: React.FC = () => {
     usersList,
     view,
     loading,
+    loadError,
+    retryLoad,
     activeSessionItem,
     isPracticeMode,
     sessionInitialAyah,
@@ -137,8 +139,34 @@ const HafalanTracker: React.FC = () => {
 
   if (loading)
     return (
-      <div className="text-center py-12 text-teal-700 dark:text-teal-300">
-        Memuat data...
+      <div
+        className="flex flex-col items-center py-16 text-teal-700 dark:text-teal-300"
+        role="status"
+      >
+        <div className="animate-spin motion-reduce:animate-none rounded-full h-10 w-10 border-4 border-teal-100 dark:border-teal-900 border-b-teal-700 dark:border-b-teal-300 mb-4" />
+        <p className="text-sm font-medium">Memuat data...</p>
+      </div>
+    );
+
+  // A failed or corrupt load is shown honestly with a retry. It never
+  // falls through to profile creation, which could overwrite the
+  // profile index and orphan data that still exists.
+  if (loadError && !state.profile)
+    return (
+      <div className="text-center p-6 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-800 max-w-md mx-auto my-10">
+        <h2 className="font-bold text-red-800 dark:text-red-200 text-lg mb-2">
+          Data Hafalan Tidak Bisa Dimuat
+        </h2>
+        <p className="text-sm text-red-700 dark:text-red-300 mb-6">
+          {loadError}
+        </p>
+        <button
+          type="button"
+          onClick={() => retryLoad()}
+          className="min-h-11 px-6 bg-red-700 text-white rounded-lg font-bold hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+        >
+          Coba Lagi
+        </button>
       </div>
     );
 

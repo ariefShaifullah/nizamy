@@ -50,7 +50,8 @@ const badgeBreakdownEntries = (badgeIds: string[]): XpBreakdownEntry[] =>
     });
 
 export const useHafalan = () => {
-    const { usersList, isLoading: isUserListLoading, refreshUsers, handleDeleteUser } = useUserList();
+    const { usersList, isLoading: isUserListLoading, loadError: userListError, refreshUsers, handleDeleteUser } = useUserList();
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const [state, setState] = useState<HafalanState>(INITIAL_STATE);
     const [view, setView] = useState<HafalanView>('user_selection');
@@ -89,6 +90,13 @@ export const useHafalan = () => {
     // profile picker (or profile creation) shows as before.
     useEffect(() => {
         if (isUserListLoading || restoreAttemptedRef.current) return;
+        // A failed profile-list load shows the error with retry. It
+        // must never fall through to profile creation, and the
+        // restore attempt stays unspent so Coba Lagi can rerun it.
+        if (userListError) {
+            setLoading(false);
+            return;
+        }
         restoreAttemptedRef.current = true;
 
         const saved = loadActiveSession();
@@ -118,14 +126,20 @@ export const useHafalan = () => {
                     clearActiveSession();
                     setView(usersList.length === 0 ? 'create_user' : 'user_selection');
                 }
-            } catch {
-                clearActiveSession();
-                setView(usersList.length === 0 ? 'create_user' : 'user_selection');
+            } catch (e) {
+                // Corrupt or unreadable saved data is reported, not
+                // silently treated as a missing profile.
+                setActionError(
+                    e instanceof Error
+                        ? e.message
+                        : "Data hafalan tidak bisa dimuat. Data Anda tidak dihapus."
+                );
+                setView('user_selection');
             } finally {
                 setLoading(false);
             }
         })();
-    }, [isUserListLoading, usersList.length]);
+    }, [isUserListLoading, userListError, usersList.length]);
 
     // After the first load, keep the view sensible when the profile list
     // empties out (last profile deleted) without overriding navigation.
@@ -212,6 +226,8 @@ export const useHafalan = () => {
         return {
             selectUser: async (userId: string) => {
                 setLoading(true);
+                setActionError(null);
+                try {
                 const userData = await loadUserData(userId);
                 if (userData) {
                     // Sync gamification (weekly rollover only; the
@@ -221,21 +237,52 @@ export const useHafalan = () => {
                         gamification: checkGamificationSync(userData.gamification),
                     };
                     setState(updatedState);
-                    await saveUserData(updatedState);
+                    // Persist the sync in the background; the dashboard
+                    // does not wait on a storage write to appear.
+                    void saveUserData(updatedState).catch((err) =>
+                        console.error("Failed to save synced data", err)
+                    );
                     saveLastUserId(userId);
                     setView('dashboard');
+                } else {
+                    setActionError(
+                        "Data Profil ini tidak ditemukan di penyimpanan browser. Data lain tidak dihapus."
+                    );
                 }
-                setLoading(false);
+                } catch (e) {
+                    setActionError(
+                        e instanceof Error
+                            ? e.message
+                            : "Data hafalan tidak bisa dimuat. Data Anda tidak dihapus."
+                    );
+                } finally {
+                    setLoading(false);
+                }
             },
             createUser: async (name: string, level: HafalanSkillLevel, target: number) => {
                 setLoading(true);
-                const newUserState = await createNewUser(name, level, target);
-                setState(newUserState);
-                await refreshUsers();
-                if (newUserState.profile) saveLastUserId(newUserState.profile.userId);
-                setView('dashboard');
-                setLoading(false);
-                return newUserState;
+                setActionError(null);
+                try {
+                    const newUserState = await createNewUser(name, level, target);
+                    setState(newUserState);
+                    if (newUserState.profile) saveLastUserId(newUserState.profile.userId);
+                    setView('dashboard');
+                    // The dashboard must not wait on the profile-list
+                    // refresh: a stalled storage read there used to
+                    // leave "Memuat data..." up after the success
+                    // toast. Refresh in the background instead.
+                    void refreshUsers();
+                    return newUserState;
+                } catch (e) {
+                    setActionError(
+                        e instanceof Error
+                            ? e.message
+                            : "Profil tidak bisa dibuat. Coba lagi."
+                    );
+                    return null;
+                } finally {
+                    setLoading(false);
+                }
             },
             updateProfile: async (updates: { name: string, skillLevel: HafalanSkillLevel, targetJuz: number, reminderEnabled?: boolean, reminderTime?: string }) => {
                 const prev = stateRef.current;
@@ -431,11 +478,20 @@ export const useHafalan = () => {
         };
     }, [refreshUsers, handleDeleteUser]);
 
+    const retryLoad = useCallback(async () => {
+        setActionError(null);
+        restoreAttemptedRef.current = false;
+        setLoading(true);
+        await refreshUsers();
+    }, [refreshUsers]);
+
     return {
         state,
         usersList,
         view,
         loading,
+        loadError: userListError || actionError,
+        retryLoad,
         activeSessionItem,
         isPracticeMode,
         sessionInitialAyah,

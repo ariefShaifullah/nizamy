@@ -8,7 +8,7 @@ import type {
 import { BADGES } from "../constants.ts";
 import { audioService } from "../../../services/audio.service.ts";
 import { notificationService } from "../../../services/notification.service.ts";
-import { FaTimes, FaCalendarAlt, FaBookOpen, FaTrashAlt, FaCheck } from "react-icons/fa";
+import { FaTimes, FaCalendarAlt, FaBookOpen, FaTrashAlt } from "react-icons/fa";
 
 // Bentuk pembaruan profil yang dikirim pengaturan ke dashboard. Field
 // pengingat opsional agar pemanggil lama tetap cocok.
@@ -33,9 +33,11 @@ type SettingsProfile = HafalanProfile & ProfileExtras;
 // --- HELPER ---
 const formatSafeDate = (dateStr: string) => {
   if (!dateStr) return "-";
-  // Pisahkan YYYY-MM-DD dan buat tanggal pukul 12.00 siang agar tidak
-  // bergeser ke hari sebelumnya karena zona waktu.
-  const [year, month, day] = dateStr.split("-").map(Number);
+  // Ambil bagian tanggalnya saja (YYYY-MM-DD) lalu buat tanggal pukul
+  // 12.00 siang waktu lokal, agar tanggal yang diterima tampil apa
+  // adanya dan tidak bergeser karena zona waktu.
+  const [year, month, day] = dateStr.slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day) return "-";
   const date = new Date(year, month - 1, day, 12, 0, 0);
 
   return date.toLocaleDateString("id-ID", {
@@ -212,40 +214,53 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title={`${item.surahName}: Ayat ${item.startAyah} sampai ${item.endAyah}`}
+      title={`${item.surahName} · Ayat ${item.startAyah}-${item.endAyah}`}
     >
       <div className="p-4 sm:p-6 space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-teal-50 dark:bg-teal-950/50 p-3 rounded-lg text-center border border-teal-200 dark:border-teal-800">
-            <p className="text-xs text-teal-800 dark:text-teal-200 font-bold">
-              Tahap SRS
+            <p className="text-sm text-teal-800 dark:text-teal-200 font-bold">
+              Kekuatan hafalan
             </p>
-            <p className="text-2xl font-bold text-teal-900 dark:text-teal-100">{item.stage}</p>
-            <p className="text-xs text-teal-800 dark:text-teal-200">{item.stage >= 5 ? "Status: Mutqin" : "Status: Dalam proses"}</p>
+            <p className="text-lg font-bold text-teal-900 dark:text-teal-100 mt-1">
+              {item.stage >= 5
+                ? "Sudah kuat"
+                : item.stage >= 3
+                  ? "Makin kuat"
+                  : item.stage >= 1
+                    ? "Sedang dikuatkan"
+                    : "Baru ditambahkan"}
+            </p>
+            <p className="text-sm text-teal-800 dark:text-teal-200 mt-0.5">
+              {item.stage >= 5
+                ? "Jarak murajaahnya sudah panjang."
+                : item.stage >= 1
+                  ? "Terus murajaah sesuai jadwal."
+                  : "Belum dimurajaah pertama kali."}
+            </p>
           </div>
           <div className="bg-amber-50 dark:bg-amber-950/40 p-3 rounded-lg text-center border border-amber-200 dark:border-amber-800">
-            <p className="text-xs text-amber-800 dark:text-amber-200 font-bold">
-              Total Lupa
+            <p className="text-sm text-amber-800 dark:text-amber-200 font-bold">
+              Pernah lupa
             </p>
-            <p className="text-2xl font-bold text-amber-900 dark:text-amber-100">
+            <p className="text-lg font-bold text-amber-900 dark:text-amber-100 mt-1">
               {item.errorCount} kali
+            </p>
+            <p className="text-sm text-amber-800 dark:text-amber-200 mt-0.5">
+              {item.errorCount === 0 ? "Belum pernah lupa." : "Wajar, jadwalnya menyesuaikan."}
             </p>
           </div>
         </div>
 
         <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
-          <p className="text-sm text-slate-600 dark:text-slate-300 mb-1">
-            Jadwal Murajaah Berikutnya:
+          <p className="text-sm text-slate-700 dark:text-slate-200 mb-1">
+            Murajaah berikutnya:
           </p>
           <p className="font-bold text-slate-800 dark:text-slate-100 flex items-center">
             <span className="text-teal-700 dark:text-teal-300 mr-2"><FaCalendarAlt aria-hidden="true" /></span>
             {formatSafeDate(item.nextReviewDate)}
           </p>
         </div>
-
-        <p className="text-sm text-slate-600 dark:text-slate-300 text-center leading-relaxed">
-          Ingin membaca ulang atau menguji diri tanpa mengubah jadwal? Gunakan mode latihan bebas.
-        </p>
 
         <button
           onClick={onPractice}
@@ -256,10 +271,8 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
         </button>
 
         <section aria-labelledby="edit-rentang-title" className="border-t border-slate-200 dark:border-slate-700 pt-4">
-          <h3 id="edit-rentang-title" className="font-bold text-slate-800 dark:text-white text-sm">Ubah Rentang Ayat</h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-            Perbaiki rentang ayat hafalan ini bila Anda salah memasukkannya. Jadwal murajaah yang sudah berjalan tidak berubah.
-          </p>
+          <h3 id="edit-rentang-title" className="font-bold text-slate-800 dark:text-white text-sm">Ubah rentang</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">Jadwal tidak berubah.</p>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <div>
               <label htmlFor="detail-ayat-awal" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
@@ -305,17 +318,14 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
             onClick={handleSaveRange}
             className="mt-3 w-full min-h-11 border-2 border-teal-700 text-teal-800 dark:text-teal-200 py-2.5 rounded-lg font-bold hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
           >
-            Simpan Rentang Ayat
+            Simpan rentang
           </button>
         </section>
 
         <section aria-labelledby="hapus-hafalan-title" className="border-t border-slate-200 dark:border-slate-700 pt-4">
-          <h3 id="hapus-hafalan-title" className="font-bold text-slate-800 dark:text-white text-sm">Hapus Hafalan Ini</h3>
+          <h3 id="hapus-hafalan-title" className="font-bold text-slate-800 dark:text-white text-sm">Hapus</h3>
           {!confirmingDelete ? (
             <>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                Hapus hanya hafalan ini dari daftar Anda. Hafalan lain dan profil Anda tidak ikut terhapus.
-              </p>
               <button
                 onClick={() => { audioService.playClick(); setConfirmingDelete(true); }}
                 className="mt-3 w-full min-h-11 border-2 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 py-2.5 rounded-lg font-bold hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors inline-flex justify-center items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
@@ -326,10 +336,10 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
           ) : (
             <div className="mt-3 rounded-xl border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4" role="alertdialog" aria-labelledby="konfirmasi-hapus-title" aria-describedby="konfirmasi-hapus-desc">
               <h4 id="konfirmasi-hapus-title" className="font-bold text-red-800 dark:text-red-200 text-sm">
-                Hapus {item.surahName} ayat {item.startAyah} sampai {item.endAyah}?
+                Hapus {item.surahName} ayat {item.startAyah}-{item.endAyah}?
               </h4>
               <p id="konfirmasi-hapus-desc" className="text-sm text-red-800/90 dark:text-red-100/90 mt-1 leading-relaxed">
-                Hafalan ini beserta jadwal murajaahnya akan dihapus dari profil Anda. Tindakan ini tidak dapat dibatalkan.
+                Jadwalnya ikut terhapus. Tidak bisa dibatalkan.
               </p>
               <div className="flex gap-2 mt-4">
                 <button
@@ -342,7 +352,7 @@ export const HafalanDetailModal: React.FC<DetailModalProps> = ({
                   onClick={handleConfirmDelete}
                   className="flex-1 min-h-11 px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-lg font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
                 >
-                  Ya, Hapus Hafalan
+                  Ya, hapus
                 </button>
               </div>
             </div>
@@ -375,7 +385,7 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
   const [nameError, setNameError] = useState<string | null>(null);
 
   const notificationSupported = typeof window !== "undefined" && "Notification" in window;
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported">(
+  const [, setPermission] = useState<NotificationPermission | "unsupported">(
     notificationSupported ? Notification.permission : "unsupported"
   );
   const [reminderTime, setReminderTime] = useState(currentProfile.reminderTime ?? "06:00");
@@ -483,6 +493,7 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
             type="text"
             className="w-full min-h-11 border border-slate-300 dark:border-slate-600 rounded-lg p-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-teal-600 focus:border-teal-600"
             value={name}
+            maxLength={40}
             onChange={(e) => { setName(e.target.value); setNameError(null); }}
             aria-invalid={nameError !== null}
             aria-describedby={nameError ? "pengaturan-nama-error" : undefined}
@@ -521,7 +532,7 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
                     ? "Sedang"
                     : "Fokus"}
                 </span>
-                <span className="text-xs opacity-90">
+                <span className="text-[13px] font-medium">
                   {lvl === "beginner"
                     ? "Ringan, 5 ayat"
                     : lvl === "intermediate"
@@ -554,8 +565,8 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex justify-between items-center gap-4">
                 <div className="flex-1">
                     <h3 id="pengaturan-pengingat-title" className="font-bold text-slate-800 dark:text-white text-sm">Pengingat Murajaah</h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-snug">
-                        Notifikasi harian untuk jadwal murajaah Anda. Status saat ini: {notifEnabled ? "aktif" : "mati"}.
+                    <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 leading-snug">
+                        Notifikasi harian murajaah. Saat ini {notifEnabled ? "aktif" : "mati"}.
                     </p>
                 </div>
                 <button
@@ -589,19 +600,14 @@ export const HafalanSettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => handleReminderTimeChange(e.target.value)}
                     className="w-full sm:w-48 min-h-11 border border-slate-300 dark:border-slate-600 rounded-lg p-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-teal-600 focus:border-teal-600"
                 />
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                    Pilih jam pengingat harian Anda. Perubahan jam dan status pengingat tersimpan seketika untuk profil ini.
+                <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
+                    Tersimpan seketika untuk profil ini.
                 </p>
             </div>
 
             {notifMessage && (
                 <p role="status" className="text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
                     {notifMessage}
-                </p>
-            )}
-            {permission === "denied" && notificationSupported && (
-                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Selama izin browser masih ditolak, tombol pengingat akan tetap mati. Izinkan notifikasi untuk situs ini di pengaturan browser terlebih dahulu.
                 </p>
             )}
         </section>
@@ -638,35 +644,37 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
   if (earnedBadges.length === 0) return null;
 
   return (
-    <Modal isOpen={true} maxWidth="max-w-sm">
-      <div className="text-center p-4 sm:p-6">
-        <div className="w-20 h-20 mx-auto bg-teal-50 dark:bg-teal-950/60 rounded-full flex items-center justify-center text-4xl mb-4 border-2 border-teal-200 dark:border-teal-800" aria-hidden="true">
+    <Modal isOpen={true} onClose={onClose} maxWidth="max-w-xs">
+      <div className="relative text-center p-4">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup pemberitahuan lencana"
+          className="absolute top-0 right-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+        >
+          <FaTimes aria-hidden="true" />
+        </button>
+        <div className="w-12 h-12 mx-auto bg-teal-50 dark:bg-teal-950/60 rounded-full flex items-center justify-center text-2xl mb-2 border border-teal-200 dark:border-teal-800" aria-hidden="true">
           🏆
         </div>
 
-        <h2 className="text-2xl font-extrabold text-slate-800 dark:text-white mb-1">
-          Masya Allah!
+        <h2 className="text-lg font-bold text-slate-800 dark:text-white">
+          Masya Allah, lencana baru
         </h2>
-        <p className="text-slate-600 dark:text-slate-300 text-sm mb-6">
-          Anda baru saja membuka lencana baru.
-        </p>
 
-        <ul className="space-y-3 mb-8">
+        <ul className="mt-3 space-y-2 text-left">
           {earnedBadges.map((badge) => (
             <li
               key={badge?.id}
-              className="bg-teal-50 dark:bg-teal-950/50 p-4 rounded-xl border border-teal-200 dark:border-teal-800 flex items-center gap-4 text-left"
+              className="bg-teal-50 dark:bg-teal-950/50 p-3 rounded-xl border border-teal-200 dark:border-teal-800 flex items-center gap-3"
             >
-              <div className="w-10 h-10 flex items-center justify-center shrink-0" aria-hidden="true">
-                {badge?.icon?.startsWith('/') ? <img src={badge.icon} alt="" className="w-full h-full object-contain" /> : <span className="text-3xl">{badge?.icon}</span>}
+              <div className="w-8 h-8 flex items-center justify-center shrink-0" aria-hidden="true">
+                {badge?.icon?.startsWith('/') ? <img src={badge.icon} alt="" className="w-full h-full object-contain" /> : <span className="text-2xl">{badge?.icon}</span>}
               </div>
-              <div>
-                <h3 className="font-bold text-teal-900 dark:text-teal-100">{badge?.name}</h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  Status: terbuka. Syaratnya, {badge?.description?.charAt(0).toLowerCase()}{badge?.description?.slice(1)}.
-                </p>
-                <p className="text-xs font-bold text-teal-800 dark:text-teal-200 mt-1 inline-flex items-center gap-1">
-                  <FaCheck aria-hidden="true" /> Lencana terbuka
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm text-teal-900 dark:text-teal-100">{badge?.name}</h3>
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-snug">
+                  {badge?.description}
                 </p>
               </div>
             </li>
@@ -678,9 +686,9 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
             audioService.playClick();
             onClose();
           }}
-          className="w-full min-h-11 bg-teal-700 text-white font-bold py-3 rounded-xl hover:bg-teal-800 transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+          className="mt-4 w-full min-h-11 bg-teal-700 text-white font-bold py-2.5 rounded-xl hover:bg-teal-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
         >
-          Alhamdulillah, Lanjut
+          Alhamdulillah, lanjut
         </button>
       </div>
     </Modal>

@@ -13,6 +13,7 @@ import type {
 } from "../../../types.ts";
 import {
   HEAVY_VERSES,
+  PROFILE_NAME_MAX_LENGTH,
   SRS_INTERVALS,
   WEEKLY_CHALLENGE_TARGET,
 } from "../constants.ts";
@@ -76,7 +77,7 @@ const fetchWithTimeout = async (resource: string, options: RequestInit = {}) => 
   return response;
 };
 
-export const getVerseWeight = (surah: number, ayah: number): number => {
+const getVerseWeight = (surah: number, ayah: number): number => {
   return HEAVY_VERSES[`${surah}:${ayah}`] || 1;
 };
 
@@ -95,6 +96,9 @@ export const getItemWeight = (
 
 // --- UTILS ---
 
+// Semua tanggal jadwal adalah tanggal lokal pengguna dalam bentuk
+// YYYY-MM-DD, bukan tanggal UTC. Di WIB pukul 00.30 tanggal 14, UTC
+// masih tanggal 13, jadi toISOString tidak boleh dipakai untuk jadwal.
 export const getLocalYYYYMMDD = (d: Date = new Date()) => {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -102,7 +106,55 @@ export const getLocalYYYYMMDD = (d: Date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-export const getStartOfWeek = (d: Date = new Date()) => {
+// Baca YYYY-MM-DD sebagai tengah hari lokal. Tengah hari aman dari
+// pergeseran zona waktu dan DST, tidak seperti tengah malam UTC dari
+// new Date("2026-12-14") yang bisa tampil sebagai hari sebelumnya.
+const parseLocalDateOnly = (value: string): Date | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day, 12, 0, 0);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+};
+
+// Samakan nilai tanggal lama ke YYYY-MM-DD lokal. Nilai YYYY-MM-DD yang
+// sudah benar dikembalikan apa adanya, tidak digeser. Nilai lama berupa
+// timestamp ISO penuh diubah ke tanggal lokal dari momen itu. Nilai
+// yang tidak terbaca dikembalikan apa adanya agar data tidak hilang.
+const normalizeLocalDateOnly = (
+  value: string | undefined
+): string | undefined => {
+  if (!value) return value;
+  const trimmed = value.trim();
+  if (parseLocalDateOnly(trimmed)) return trimmed;
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime())) return getLocalYYYYMMDD(parsed);
+  return value;
+};
+
+// Tambah hari kalender lokal dari hari ini. setDate bekerja pada
+// kalender lokal, jadi hasilnya tetap tanggal lokal yang benar.
+const addLocalDays = (days: number, from: Date = new Date()): string => {
+  const date = new Date(from);
+  date.setDate(date.getDate() + days);
+  return getLocalYYYYMMDD(date);
+};
+
+// Nama Profil baru atau yang diubah: rapikan spasi dan batasi panjang.
+// Jangan pakai ini untuk memotong nama lama yang tidak diubah.
+export const normalizeProfileName = (name: string): string =>
+  name.trim().replace(/\s+/g, " ").slice(0, PROFILE_NAME_MAX_LENGTH).trim();
+
+const getStartOfWeek = (d: Date = new Date()) => {
   const date = new Date(d);
   const day = date.getDay(); // 0 (Sun) to 6 (Sat)
   const diff = date.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is sunday
@@ -146,7 +198,7 @@ const getRandomColor = () => {
 };
 
 // Ensure DB is ready and migrated
-export const initStorage = async () => {
+const initStorage = async () => {
     await migrateFromLocalStorage();
 };
 
@@ -215,7 +267,24 @@ export const saveUserData = async (state: HafalanState) => {
 export const loadUserData = async (userId: string): Promise<HafalanState | null> => {
   await initStorage();
   const data = await dbGet<HafalanState>(STORAGE_PREFIX_DATA + userId);
-  return data || null;
+  if (!data) return null;
+  // Data lama bisa menyimpan tanggal jadwal sebagai timestamp ISO penuh.
+  // Samakan ke tanggal lokal saat dibaca. Tanggal YYYY-MM-DD yang sudah
+  // benar tidak berubah, jadi jadwal lama tidak bergeser.
+  return {
+    ...data,
+    items: (data.items || []).map((item) => ({
+      ...item,
+      nextReviewDate: normalizeLocalDateOnly(item.nextReviewDate) || item.nextReviewDate,
+      createdAt: normalizeLocalDateOnly(item.createdAt) || item.createdAt,
+      lastReviewedDate: normalizeLocalDateOnly(item.lastReviewedDate),
+    })),
+    gamification: {
+      ...data.gamification,
+      lastReviewDate: normalizeLocalDateOnly(data.gamification?.lastReviewDate),
+      weekStartDate: normalizeLocalDateOnly(data.gamification?.weekStartDate),
+    },
+  };
 };
 
 export const createNewUser = async (
@@ -226,14 +295,17 @@ export const createNewUser = async (
   await initStorage();
   
   const newId = generateId();
+  const profileName = normalizeProfileName(name) || "Profil";
   const profile: HafalanProfile = {
     userId: newId,
-    name: name,
+    name: profileName,
     skillLevel: level,
     targetJuz: target,
     linesPerDay: level === "beginner" ? 3 : level === "intermediate" ? 10 : 20,
     hideTextMode: "blur",
     tutorialSeen: false,
+    showTranslation: false,
+    showTransliteration: false,
   };
 
   const initialState: HafalanState = {
@@ -257,7 +329,7 @@ export const createNewUser = async (
   const users = await dbGet<UserSummary[]>(STORAGE_KEY_USERS) || [];
   const summary: UserSummary = {
     id: newId,
-    name: name,
+    name: profileName,
     level: 1,
     lastLogin: new Date().toISOString(),
     avatarColor: getRandomColor(),
@@ -269,29 +341,6 @@ export const createNewUser = async (
   await dbSet(STORAGE_PREFIX_DATA + newId, initialState);
 
   return initialState;
-};
-
-export const updateUserProfile = async (
-  userId: string,
-  updates: { name: string; skillLevel: HafalanSkillLevel; targetJuz: number }
-): Promise<HafalanState | null> => {
-  const state = await loadUserData(userId);
-  if (!state || !state.profile) return null;
-
-  state.profile.name = updates.name;
-  state.profile.skillLevel = updates.skillLevel;
-  state.profile.targetJuz = updates.targetJuz;
-
-  // Update lines per day based on new level
-  state.profile.linesPerDay =
-    updates.skillLevel === "beginner"
-      ? 3
-      : updates.skillLevel === "intermediate"
-      ? 10
-      : 20;
-
-  await saveUserData(state);
-  return state;
 };
 
 // Snapshot of the most recently deleted profile, kept in memory so the
@@ -329,8 +378,6 @@ export const deleteUser = async (
 
   return summary;
 };
-
-export const hasDeletedUserSnapshot = (): boolean => lastDeletedUser !== null;
 
 // Restores the last deleted profile exactly as it was: same summary in
 // the same position in the list, same saved state. Returns the restored
@@ -408,7 +455,7 @@ export const saveLastUserId = (userId: string) => {
   }
 };
 
-export const loadLastUserId = (): string | null => {
+const loadLastUserId = (): string | null => {
   try {
     return localStorage.getItem(LAST_USER_STORAGE_KEY);
   } catch {
@@ -490,11 +537,10 @@ export const getStorageUsageBytes = async (): Promise<number> => {
 
 // --- CORE LOGIC ---
 
-export const getNextReviewDate = (stage: number): string => {
-  const daysToAdd = SRS_INTERVALS[stage] || 1;
-  const date = new Date();
-  date.setDate(date.getDate() + daysToAdd);
-  return getLocalYYYYMMDD(date);
+const getNextReviewDate = (stage: number, from: Date = new Date()): string => {
+  // Tahap 0 berarti hari ini juga. Nilai 0 tidak boleh jatuh ke 1 hari.
+  const daysToAdd = SRS_INTERVALS[stage] ?? 1;
+  return addLocalDays(daysToAdd, from);
 };
 
 export const calculateLevel = (xp: number): number => {
@@ -838,22 +884,6 @@ export const getDailyLoad = (items: HafalanItem[]): number => {
     }, 0);
 };
 
-export const getAvailableSurahs = (targetJuz: number) => {
-  // Filter Strictly based on Juz Target
-  if (targetJuz === 30) {
-    // Juz 30: An-Naba (78) to An-Nas (114)
-    return SURAH_DATA.filter((s) => s.number >= 78 && s.number <= 114);
-  }
-  if (targetJuz === 29) {
-    // Juz 29: Al-Mulk (67) to Al-Mursalat (77)
-    return SURAH_DATA.filter((s) => s.number >= 67 && s.number <= 77);
-  }
-  // IF target is 1 (Urut dari Depan), we return ALL SURAHS.
-  // This ensures that after finishing Al-Baqarah (2), user can seamlessly access Ali Imran (3), etc.
-  // The distinction is purely visual/mental model in the selection UI.
-  return SURAH_DATA;
-};
-
 export const getLastMemorizedAyah = (
   items: HafalanItem[],
   surahNo: number
@@ -863,7 +893,7 @@ export const getLastMemorizedAyah = (
   return Math.max(...surahItems.map((i) => i.endAyah));
 };
 
-export type ValidationResult =
+type ValidationResult =
   | { status: "error"; message: string }
   | { status: "warning"; message: string }
   | { status: "success" };

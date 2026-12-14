@@ -1,20 +1,17 @@
 // --- HAFALAN CONSTANTS ---
 export const SRS_INTERVALS = [0, 1, 3, 7, 14, 30];
 
+// Nama panggilan Profil. Batas ini hanya untuk nama baru atau nama yang
+// diubah, supaya hero, toast, dan modal tidak rusak oleh nama sangat
+// panjang. Nama lama yang lebih panjang tidak dipotong diam-diam.
+export const PROFILE_NAME_MAX_LENGTH = 40;
+
 // --- TANTANGAN MINGGUAN ---
 // Target XP pribadi per minggu. Progresnya adalah jumlah XP yang Anda
 // peroleh dalam satu minggu dan kembali ke nol setiap Senin. Mencapai
 // target tidak memberi hadiah XP tambahan, jadi tidak ada XP yang
 // bertambah tanpa rincian sumbernya.
 export const WEEKLY_CHALLENGE_TARGET = 250;
-export const WEEKLY_CHALLENGE_INFO = {
-  name: "Tantangan Mingguan",
-  target: WEEKLY_CHALLENGE_TARGET,
-  resetDay: "Senin",
-  rewardXp: 0,
-  description:
-    "Kumpulkan 250 XP dari murajaah dan hafalan baru dalam satu minggu. Progres kembali ke nol setiap Senin. Ini target pribadi untuk menjaga ritme, tanpa hadiah XP tambahan saat tercapai.",
-};
 
 // --- WEIGHTED SCORE SYSTEM ---
 // Defines verses that are significantly longer than average.

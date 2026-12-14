@@ -34,9 +34,10 @@ export interface HafalanItem {
   startAyah: number;
   endAyah: number;
   stage: number; // 0 = New, 1 = 1d, 2 = 3d, 3 = 7d, 4 = 14d, 5 = 30d (Mutqin)
-  nextReviewDate: string; // ISO Date YYYY-MM-DD
-  lastReviewedDate?: string;
-  createdAt: string; // ISO Date YYYY-MM-DD for daily quota tracking
+  // Tanggal lokal pengguna YYYY-MM-DD, bukan UTC dan bukan timestamp.
+  nextReviewDate: string;
+  lastReviewedDate?: string; // Tanggal lokal YYYY-MM-DD
+  createdAt: string; // Tanggal lokal YYYY-MM-DD untuk kuota harian
   easeFactor: number; // Simplified multiplier
   errorCount: number;
   ayahResults?: Record<number, "success" | "fail">;
@@ -52,8 +53,8 @@ export interface GamificationState {
   // because of reviews, never because of profile creation or login.
   // Optional so profiles saved before this field existed still load;
   // their last review day is then derived from the items.
-  lastReviewDate?: string;
-  weekStartDate?: string; // ISO Date YYYY-MM-DD of the current week's Monday
+  lastReviewDate?: string; // Tanggal lokal YYYY-MM-DD
+  weekStartDate?: string; // Tanggal lokal YYYY-MM-DD, Senin minggu ini
   badges: string[]; // IDs of earned badges
   weeklyChallengeProgress: number; // Current Weekly XP Accumulation
   weeklyChallengeTarget: number;

@@ -136,24 +136,24 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
         title="Pengaturan dan Data"
         maxWidth="max-w-md"
       >
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-5 space-y-4">
           <div className="space-y-4">
             {/* Bagian: Cadangkan dan Pulihkan Data */}
-            <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-xl border border-teal-100 dark:border-teal-800">
-              <h4 className="font-bold text-teal-900 dark:text-teal-100 mb-1">
-                Cadangkan dan Pulihkan Data
-              </h4>
-              <p className="text-[13px] leading-relaxed text-teal-800 dark:text-teal-200 mb-4">
-                Simpan data aplikasi Anda (Waris, Zakat, Hafalan, dan Cek
-                Finansial) ke berkas agar tidak hilang saat data peramban
-                dibersihkan atau Anda berganti perangkat.
+            <div className="bg-teal-50 dark:bg-teal-900/20 p-3.5 rounded-xl border border-teal-200 dark:border-teal-800">
+              <h3 className="font-bold text-sm text-teal-900 dark:text-teal-100 mb-1">
+                Cadangkan dan pulihkan
+              </h3>
+              <p className="text-sm leading-relaxed text-teal-900 dark:text-teal-100 mb-3">
+                Simpan data hafalan, zakat, waris, dan cek finansial ke
+                berkas, untuk cadangan atau pindah perangkat.
               </p>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={handleBackup}
                   disabled={isProcessing}
-                  className="flex-1 min-h-11 flex items-center justify-center gap-2 bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-700 text-teal-800 dark:text-teal-200 px-3 py-2.5 rounded-lg text-sm font-bold hover:bg-teal-100 dark:hover:bg-teal-900/30 transition-colors disabled:opacity-50"
+                  aria-label="Cadangkan data ke berkas"
+                  className="flex-1 min-h-11 whitespace-nowrap flex items-center justify-center gap-2 bg-white dark:bg-slate-800 border border-teal-300 dark:border-teal-700 text-teal-900 dark:text-teal-100 px-2 py-2.5 rounded-lg text-sm font-bold hover:bg-teal-100 dark:hover:bg-teal-900/30 transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
                   {isProcessing ? (
                     <span className="animate-spin" aria-hidden="true">
@@ -164,13 +164,14 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
                       <FaDownload />
                     </span>
                   )}
-                  Cadangkan Data
+                  Cadangkan
                 </button>
                 <button
                   type="button"
                   onClick={handleRestoreClick}
                   disabled={isProcessing}
-                  className="flex-1 min-h-11 flex items-center justify-center gap-2 bg-teal-700 text-white px-3 py-2.5 rounded-lg text-sm font-bold hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 transition-colors shadow-sm disabled:opacity-50"
+                  aria-label="Pulihkan data dari berkas cadangan"
+                  className="flex-1 min-h-11 whitespace-nowrap flex items-center justify-center gap-2 bg-teal-700 text-white px-2 py-2.5 rounded-lg text-sm font-bold hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
                 >
                   {isProcessing ? (
                     <span className="animate-spin" aria-hidden="true">
@@ -181,7 +182,7 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
                       <FaUpload />
                     </span>
                   )}
-                  Pulihkan Data
+                  Pulihkan
                 </button>
                 <input
                   type="file"
@@ -196,31 +197,29 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
 
             {/* Bagian: Pengingat Hafalan */}
             <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-              <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-2 text-sm flex items-center gap-2">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-1.5 text-sm flex items-center gap-2">
                 <span className="icon-wrapper w-4 h-4 text-teal-700 dark:text-teal-300" aria-hidden="true">
                   <FaBell />
                 </span>
-                Pengingat Hafalan
-              </h4>
-              <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                Pengingat murajaah diatur pada Profil hafalan Anda dan tampil
-                saat aplikasi dibuka, setelah jam pengingat yang Anda pilih
-                dan izin notifikasi diberikan. Peramban tidak selalu dapat
-                mengirim pengingat saat aplikasi tertutup, jadi pengingat
-                latar belakang tidak dapat dijamin.
+                Pengingat hafalan
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                Diatur di Profil hafalan. Tampil saat aplikasi dibuka,
+                setelah jam yang Anda pilih. Pengingat saat aplikasi
+                tertutup tidak dapat dijamin.
               </p>
             </div>
 
             {/* Bagian: Legal dan Info */}
             <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-              <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-3 text-sm">
-                Tentang Aplikasi
-              </h4>
-              <div className="grid grid-cols-2 gap-3">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-2 text-sm">
+                Tentang aplikasi
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setLegalType('terms')}
-                  className="min-h-11 text-[13px] font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors text-left flex items-center gap-2"
+                  className="min-h-11 whitespace-nowrap text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-colors text-left flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
                   <span className="icon-wrapper w-4 h-4" aria-hidden="true">
                     <FaFileContract />
@@ -230,7 +229,7 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
                 <button
                   type="button"
                   onClick={() => setLegalType('privacy')}
-                  className="min-h-11 text-[13px] font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors text-left flex items-center gap-2"
+                  className="min-h-11 whitespace-nowrap text-sm font-semibold text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-colors text-left flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                 >
                   <span className="icon-wrapper w-4 h-4" aria-hidden="true">
                     <FaShieldAlt />
@@ -240,25 +239,29 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ isOpen, onClose 
               </div>
             </div>
 
+            <p className="text-center text-sm text-slate-700 dark:text-slate-200">
+              NIZAMY versi 2.1.5
+              <span aria-hidden="true" className="mx-1.5">·</span>
+              Penyimpanan terpakai: {storageUsage}
+            </p>
+
             {/* Bagian: Zona Berbahaya */}
-            <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
+            <div className="border-t border-slate-200 dark:border-slate-700 pt-3">
               <button
                 type="button"
                 onClick={handleResetApp}
                 disabled={isProcessing}
-                className="w-full min-h-11 flex items-center justify-center gap-2 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 py-3 rounded-xl transition-colors text-sm font-bold disabled:opacity-50"
+                className="w-full min-h-11 whitespace-nowrap flex items-center justify-center gap-2 border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/40 py-2.5 rounded-xl transition-colors text-sm font-bold disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
               >
                 <span className="icon-wrapper w-4 h-4" aria-hidden="true">
                   <FaTrash />
                 </span>
                 Reset Total Aplikasi
               </button>
+              <p className="mt-1.5 text-center text-sm text-slate-700 dark:text-slate-200">
+                Menghapus semua data di perangkat ini.
+              </p>
             </div>
-          </div>
-
-          <div className="text-center text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-            <p>NIZAMY versi 2.1.6</p>
-            <p>Pemakaian Penyimpanan: {storageUsage}</p>
           </div>
         </div>
       </Modal>

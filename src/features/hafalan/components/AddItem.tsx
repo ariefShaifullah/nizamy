@@ -268,9 +268,29 @@ export const AddItem: React.FC<AddItemProps> = ({
 
   const displayInputError = inputError ? toDisplayError(inputError) : null;
 
+  const focusLabel =
+    profile.targetJuz === 30
+      ? "Juz 30"
+      : profile.targetJuz === 29
+        ? "Juz 29"
+        : profile.targetJuz === 1
+          ? "urut dari awal"
+          : "bebas pilih";
+  const isFocusRestricted = profile.targetJuz === 29 || profile.targetJuz === 30;
+
+  // Escape menutup sheet Pilih Surat, sama seperti tombol kembali.
+  useEffect(() => {
+    if (!isSelectorOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsSelectorOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isSelectorOpen]);
+
   return (
     <>
-      <div className="max-w-lg mx-auto bg-white dark:bg-slate-800 p-4 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
+      <div className="max-w-lg lg:max-w-3xl mx-auto bg-white dark:bg-slate-800 p-4 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 animate-fade-in-up mt-4 relative z-10">
         <div className="flex justify-between items-start gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tambah Hafalan</h1>
@@ -356,64 +376,32 @@ export const AddItem: React.FC<AddItemProps> = ({
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-8 lg:items-start">
+          <div className="space-y-5 min-w-0">
             {!hasPending && (
-              <div className="grid grid-cols-2 gap-3">
-                <div
-                  className={`text-center p-3 rounded-xl border ${dailyRemaining > 0
-                    ? "bg-teal-50 dark:bg-teal-900/30 border-teal-200 dark:border-teal-700 text-teal-900 dark:text-teal-100"
-                    : "bg-red-50 dark:bg-red-900/30 border-red-300 dark:border-red-700 text-red-900 dark:text-red-100"
-                    }`}
-                >
-                  <p className="text-xs font-bold uppercase tracking-wide">
-                    Sisa Kuota Hari Ini
-                  </p>
-                  <p className="text-xl font-extrabold mt-1">
-                    {dailyRemaining}{" "}
-                    <span className="text-sm font-semibold">ayat</span>
-                  </p>
-                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold mt-1">
-                    {dailyRemaining > 0 ? (
-                      <>
-                        <FaCheck aria-hidden="true" /> Masih tersedia
-                      </>
-                    ) : (
-                      <>
-                        <FaExclamationTriangle aria-hidden="true" /> Kuota habis
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div
-                  className={`text-center p-3 rounded-xl border ${isSelectionOverQuota
+              <p
+                role="status"
+                className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2.5 text-sm font-semibold leading-relaxed ${
+                  isSelectionOverQuota
                     ? "bg-amber-50 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100"
-                    : "bg-slate-50 dark:bg-slate-700/50 border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100"
-                    }`}
-                >
-                  <p className="text-xs font-bold uppercase tracking-wide">
-                    Beban Pilihan Anda
-                  </p>
-                  <p className="text-xl font-extrabold mt-1">
-                    {currentSelectionLoad}{" "}
-                    <span className="text-sm font-semibold">ayat</span>
-                  </p>
-                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold mt-1">
-                    {isSelectionOverQuota ? (
-                      <>
-                        <FaExclamationTriangle aria-hidden="true" /> Melebihi sisa kuota
-                      </>
-                    ) : (
-                      <>
-                        <FaCheck aria-hidden="true" /> Dalam target
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
+                    : "bg-teal-50 dark:bg-teal-900/30 border-teal-200 dark:border-teal-700 text-teal-900 dark:text-teal-100"
+                }`}
+              >
+                <span>Sisa kuota hari ini: {dailyRemaining} ayat.</span>
+                <span className="inline-flex items-center gap-1.5">
+                  {isSelectionOverQuota ? (
+                    <FaExclamationTriangle aria-hidden="true" />
+                  ) : (
+                    <FaCheck aria-hidden="true" />
+                  )}
+                  Pilihan ini {currentSelectionLoad} ayat,{" "}
+                  {isSelectionOverQuota ? "melebihi sisa kuota." : "dalam target."}
+                </span>
+              </p>
             )}
 
             {hasHeavyAyat && (
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                 Pilihan Anda {selectedAyatCount} ayat, tetapi ayatnya panjang sehingga
                 bebannya dihitung setara {currentSelectionLoad} ayat.
               </p>
@@ -581,16 +569,65 @@ export const AddItem: React.FC<AddItemProps> = ({
               </button>
             )}
           </div>
+
+          <aside
+            aria-label="Ringkasan surat terpilih"
+            className="hidden lg:block rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-4"
+          >
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              Surat terpilih
+            </h2>
+            {selectedSurahData ? (
+              <dl className="mt-3 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
+                <div>
+                  <dt className="sr-only">Nama surat</dt>
+                  <dd className="text-base font-bold text-slate-900 dark:text-white">
+                    {selectedSurahData.number}. {selectedSurahData.name}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Jumlah ayat</dt>
+                  <dd className="font-semibold">{selectedSurahData.verses} ayat</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Rentang Anda</dt>
+                  <dd className="font-semibold">
+                    Ayat {newAyahStart} sampai {newAyahEnd}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Beban pilihan</dt>
+                  <dd className="font-semibold">{currentSelectionLoad} ayat</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Fokus Profil</dt>
+                  <dd className="font-semibold">{focusLabel}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
+                {isSurahDataLoading ? "Memuat daftar surat..." : "Belum ada surat terpilih."}
+              </p>
+            )}
+          </aside>
+          </div>
         )}
       </div>
 
       {isSelectorOpen && (
-        <div className="fixed inset-0 z-60 bg-slate-900/50 flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in">
+        <div
+          className="fixed inset-0 z-60 bg-slate-900/50 flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setIsSelectorOpen(false);
+          }}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="surah-selector-title"
-            className="bg-white dark:bg-slate-800 w-full md:max-w-md h-[85vh] md:h-[600px] rounded-t-2xl md:rounded-2xl flex flex-col shadow-xl overflow-hidden animate-fade-in-up border border-slate-200 dark:border-slate-700"
+            className={`bg-white dark:bg-slate-800 w-full md:max-w-md ${
+              filteredSurahs.length === 0 ? "max-h-[85vh]" : "h-[85vh] md:h-[600px]"
+            } rounded-t-2xl md:rounded-2xl flex flex-col shadow-xl overflow-hidden animate-fade-in-up border border-slate-200 dark:border-slate-700`}
           >
 
             <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 z-sticky flex items-center justify-between">
@@ -623,12 +660,35 @@ export const AddItem: React.FC<AddItemProps> = ({
                   autoFocus
                 />
               </div>
+              {isFocusRestricted && (
+                <p className="mt-2 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  Fokus Profil Anda {focusLabel}. Surat di luar fokus tidak
+                  ditampilkan. Fokus dapat diganti di Pengaturan Profil.
+                </p>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 custom-scrollbar bg-white dark:bg-slate-800">
               {filteredSurahs.length === 0 ? (
-                <div className="text-center py-10 text-slate-600 dark:text-slate-300">
-                  Surat tidak ditemukan. Coba nama atau nomor surat lain.
+                <div className="px-4 py-6 text-center">
+                  <p role="status" className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
+                    {isFocusRestricted
+                      ? `"${searchTerm}" tidak ada di fokus ${focusLabel} Anda. Surat di luar fokus tidak ditampilkan di sini.`
+                      : `"${searchTerm}" tidak ditemukan. Coba nama atau nomor surat lain.`}
+                  </p>
+                  {isFocusRestricted && (
+                    <p className="mt-1 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                      Untuk memilih surat lain, ganti Fokus Hafalan di
+                      Pengaturan Profil, atau cari surat di {focusLabel}.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="mt-4 min-h-11 px-5 py-2 rounded-xl border border-teal-700 text-teal-800 dark:text-teal-200 text-sm font-bold hover:bg-teal-50 dark:hover:bg-teal-950/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
+                  >
+                    Hapus pencarian
+                  </button>
                 </div>
               ) : (
                 filteredSurahs.map((s) => {
@@ -655,7 +715,7 @@ export const AddItem: React.FC<AddItemProps> = ({
                         <span className={`block font-bold text-base ${isSelected ? "text-teal-900 dark:text-teal-100" : "text-slate-900 dark:text-white"}`}>
                           {s.name}
                         </span>
-                        <span className="block text-sm text-slate-600 dark:text-slate-300">
+                        <span className="block text-sm text-slate-700 dark:text-slate-200">
                           {s.verses} ayat
                         </span>
                       </span>

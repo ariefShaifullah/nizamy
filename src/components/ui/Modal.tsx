@@ -83,15 +83,16 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
         className={`bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full ${maxWidth} overflow-hidden transform transition-all scale-100 animate-fade-in-up border border-slate-100 dark:border-slate-700 outline-none max-h-[90vh] flex flex-col`}
       >
         {(title || onClose) && (
-            <div className="bg-slate-50 dark:bg-slate-800/50 p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center shrink-0">
-                {title && <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h3>}
+            <div className="bg-slate-50 dark:bg-slate-800/50 py-2 pl-4 pr-2 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center gap-2 shrink-0">
+                {title && <h3 className="min-w-0 truncate text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h3>}
                 {onClose && (
-                    <button 
-                      onClick={onClose} 
-                      className="w-10 h-10 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                      aria-label="Tutup Modal"
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      aria-label="Tutup"
                     >
-                        <span className="icon-wrapper w-4 h-4 flex items-center justify-center"><FaTimes /></span>
+                        <span className="icon-wrapper w-4 h-4 flex items-center justify-center"><FaTimes aria-hidden="true" /></span>
                     </button>
                 )}
             </div>

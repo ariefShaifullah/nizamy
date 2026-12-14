@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHafalan } from "./hooks/useHafalan.ts";
 import { audioService } from "../../services/audio.service.ts";
 import { UserSelection } from "./components/UserSelection.tsx";
@@ -8,6 +8,7 @@ import { AddItem } from "./components/AddItem.tsx";
 import { ReviewSession } from "./components/ReviewSession.tsx";
 import { useToast } from "../../components/ui/Toast.tsx";
 import { getDailyLoad, getMaxAyatByLevel } from "./logic/hafalan.service.ts";
+import { BADGES } from "./constants.ts";
 import type {
   HafalanItem,
   HafalanSkillLevel,
@@ -31,6 +32,48 @@ const HafalanTracker: React.FC = () => {
 
   // Local State for UI Feedback
   const [earnedBadgesQueue, setEarnedBadgesQueue] = useState<string[]>([]);
+  const badgeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(
+    () => () => {
+      badgeTimersRef.current.forEach(clearTimeout);
+      badgeTimersRef.current = [];
+    },
+    []
+  );
+
+  // Perayaan lencana tidak pernah bertabrakan dengan toast. Lencana
+  // pertama cukup toast ringkas, bukan modal layar penuh untuk hal
+  // kecil. Lencana lain tetap modal, tetapi dibuka setelah toast
+  // selesai, bukan bersamaan.
+  const scheduleBadges = useCallback(
+    (badges: string[]) => {
+      if (!badges.length) return;
+      const firstStep = badges.filter((id) => id === "first_step");
+      const rest = badges.filter((id) => id !== "first_step");
+      const afterToastMs = 3200;
+      if (firstStep.length) {
+        const badge = BADGES.find((b) => b.id === "first_step");
+        badgeTimersRef.current.push(
+          setTimeout(() => {
+            showToast(
+              `Lencana baru: ${badge ? badge.name : "Langkah Pertama"}.`,
+              "success"
+            );
+          }, afterToastMs)
+        );
+      }
+      if (rest.length) {
+        badgeTimersRef.current.push(
+          setTimeout(
+            () => setEarnedBadgesQueue(rest),
+            firstStep.length ? afterToastMs + 3200 : afterToastMs
+          )
+        );
+      }
+    },
+    [showToast]
+  );
 
   // Root cause of the trapped session screen: switching screens inside
   // hafalan kept the page scroll position, so the session bar opened
@@ -55,7 +98,11 @@ const HafalanTracker: React.FC = () => {
     target: number
   ) => {
     actions.createUser(name, level, target);
-    showToast(`Profil ${name} berhasil dibuat.`, "success");
+    // Nama panjang dipotong di toast. Toast ini juga menunggu modal
+    // tutorial tutup, jadi tidak menimpa tutorial.
+    const shortName =
+      name.trim().length > 24 ? `${name.trim().slice(0, 24).trim()}…` : name.trim();
+    showToast(`Profil ${shortName} berhasil dibuat.`, "success");
   };
 
   const handleStartReview = (item: HafalanItem) => {
@@ -94,9 +141,7 @@ const HafalanTracker: React.FC = () => {
       );
     }
 
-    if (res.badgesEarned.length) {
-      setEarnedBadgesQueue(res.badgesEarned);
-    }
+    scheduleBadges(res.badgesEarned);
   };
 
   if (loading)
@@ -148,7 +193,7 @@ const HafalanTracker: React.FC = () => {
           state={state}
           onBack={() => actions.setView("dashboard")}
           onAddItem={actions.addItem}
-          onBadgeEarned={(badges: string[]) => setEarnedBadgesQueue(badges)}
+          onBadgeEarned={scheduleBadges}
         />
       )}
 

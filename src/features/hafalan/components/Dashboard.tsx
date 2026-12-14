@@ -19,8 +19,7 @@ import {
   CelebrationModal,
   type ProfileSettingsUpdate,
 } from "./HafalanModals.tsx";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
-import { FaCog, FaCalendarAlt, FaList, FaBookOpen, FaUser, FaPlus, FaBell, FaCheck, FaLock, FaExclamationTriangle, FaArrowRight } from "react-icons/fa";
+import { FaCog, FaCalendarAlt, FaList, FaBookOpen, FaUser, FaPlus, FaBell, FaCheck, FaLock, FaExclamationTriangle, FaArrowRight, FaChevronRight, FaMedal } from "react-icons/fa";
 
 // Field profil tambahan untuk tutorial dan pengingat. Semuanya opsional
 // agar profil lama yang belum memilikinya tetap terbaca dengan aman.
@@ -52,48 +51,50 @@ const getNotificationPermission = (): NotificationPermission | "unsupported" => 
 // --- SUB-COMPONENTS ---
 
 const ProgressChart: React.FC<{ items: HafalanItem[] }> = React.memo(({ items }) => {
-    const data = useMemo(() => {
-        const counts = { new: 0, learning: 0, mastered: 0 };
+    const stages = useMemo(() => {
+        const counts = { baru: 0, dimurajaah: 0, mutqin: 0 };
         items.forEach(i => {
-            if (i.stage === 0) counts.new++;
-            else if (i.stage >= 5) counts.mastered++;
-            else counts.learning++;
+            if (i.stage === 0) counts.baru++;
+            else if (i.stage >= 5) counts.mutqin++;
+            else counts.dimurajaah++;
         });
         return [
-            { name: 'Baru', value: counts.new, color: '#0f766e' },
-            { name: 'Dalam proses', value: counts.learning, color: '#b45309' },
-            { name: 'Mutqin', value: counts.mastered, color: '#047857' }
-        ].filter(d => d.value > 0);
+            { name: 'Baru', value: counts.baru, barClass: 'bg-teal-600 dark:bg-teal-400' },
+            { name: 'Sedang dimurajaah', value: counts.dimurajaah, barClass: 'bg-amber-600 dark:bg-amber-400' },
+            { name: 'Mutqin', value: counts.mutqin, barClass: 'bg-emerald-600 dark:bg-emerald-400' },
+        ];
     }, [items]);
 
     if (items.length === 0) return null;
 
-    const summary = data.map(d => `${d.name} ${d.value} hafalan`).join(", ");
+    const summary = stages.map(d => `${d.name} ${d.value}`).join(", ");
 
     return (
-        <section aria-labelledby="peta-perjalanan-title" className="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
-            <h2 id="peta-perjalanan-title" className="font-bold text-slate-800 dark:text-white mb-1">
-                Peta Perjalanan
-            </h2>
-            <div className="h-48 w-full relative" role="img" aria-label={`Diagram peta perjalanan: ${summary}.`}>
-                <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                        <Pie data={data} cx="50%" cy="50%" innerRadius={40} outerRadius={70} paddingAngle={5} dataKey="value" stroke="none">
-                            {data.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
-                        </Pie>
-                        <RechartsTooltip contentStyle={{ backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: '12px', fontSize: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} itemStyle={{ color: '#1e293b' }} />
-                    </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none" aria-hidden="true">
-                    <span className="block text-2xl font-black text-slate-800 dark:text-white">{items.length}</span>
-                    <span className="text-xs text-slate-600 dark:text-slate-300 font-bold">Total</span>
-                </div>
+        <section aria-labelledby="tahapan-title" className="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="tahapan-title" className="font-bold text-slate-800 dark:text-white">
+                    Tahapan Hafalan
+                </h2>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{items.length} hafalan</p>
             </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-2 mt-4 justify-center">
-                {data.map(d => (
-                    <li key={d.name} className="flex items-center text-sm font-medium text-slate-700 dark:text-slate-200">
-                        <span className="w-2.5 h-2.5 rounded-full mr-1.5" style={{ backgroundColor: d.color }} aria-hidden="true"></span>
-                        {d.name}: {d.value}
+            <ul className="mt-4 space-y-3" aria-label={`Ringkasan tahapan: ${summary}.`}>
+                {stages.map(d => (
+                    <li key={d.name} className="flex items-center gap-3">
+                        <span className="w-36 shrink-0 text-sm font-medium text-slate-700 dark:text-slate-200">{d.name}</span>
+                        <span
+                          className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                          role="progressbar"
+                          aria-label={`${d.name}: ${d.value} dari ${items.length} hafalan`}
+                          aria-valuemin={0}
+                          aria-valuemax={items.length}
+                          aria-valuenow={d.value}
+                        >
+                            <span
+                              className={`block h-full rounded-full ${d.barClass}`}
+                              style={{ width: `${(d.value / items.length) * 100}%` }}
+                            />
+                        </span>
+                        <span className="w-8 shrink-0 text-right text-sm font-bold text-slate-800 dark:text-white">{d.value}</span>
                     </li>
                 ))}
             </ul>
@@ -106,21 +107,29 @@ const StatsHeader: React.FC<{
   gamification: HafalanState["gamification"];
   onSettings: () => void;
   onOpenTutorial: () => void;
-}> = React.memo(({ profile, gamification, onSettings, onOpenTutorial }) => {
+  onSwitchProfile: () => void;
+}> = React.memo(({ profile, gamification, onSettings, onOpenTutorial, onSwitchProfile }) => {
     const xpInLevel = gamification.xp % 100;
     return (
     <header className="bg-teal-900 dark:bg-teal-950 text-white rounded-2xl border border-teal-800 dark:border-teal-900 p-5 md:p-7">
-        <div className="flex flex-wrap justify-between items-start gap-4">
-            <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Ahlan, {profile.name}!</h1>
-              <p className="hidden sm:block text-teal-100 text-sm mt-1 font-medium italic text-balance">"{getMotivationalQuote()}"</p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:justify-between sm:items-start">
+            <div className="min-w-0 flex-1">
+              <h1 title={`Ahlan, ${profile.name}!`} className="truncate text-2xl md:text-3xl font-bold tracking-tight">Ahlan, {profile.name}!</h1>
+              <p className="hidden sm:block text-teal-50 text-sm mt-1 font-medium text-balance">"{getMotivationalQuote()}"</p>
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                onClick={onSwitchProfile}
+                aria-label="Ganti profil, buka pilihan profil"
+                className="min-h-11 px-4 inline-flex items-center gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <FaUser aria-hidden="true" /> Ganti Profil
+              </button>
               <button
                 onClick={onOpenTutorial}
                 className="min-h-11 px-4 inline-flex items-center gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <FaBookOpen aria-hidden="true" /> Panduan
+                <FaBookOpen aria-hidden="true" /> Tutorial
               </button>
               <button
                 onClick={onSettings}
@@ -152,13 +161,13 @@ const StatsHeader: React.FC<{
 });
 
 const EmptyState: React.FC<{ onAdd: () => void }> = ({ onAdd }) => (
-    <div className="lg:flex-1 flex flex-col items-center justify-center text-center space-y-5 p-6 sm:p-8 bg-teal-50/60 dark:bg-slate-900/50 rounded-2xl border border-dashed border-teal-200 dark:border-slate-700">
-        <div className="w-20 h-20 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center border border-teal-100 dark:border-slate-700 p-3">
+    <div className="flex flex-col items-center justify-center text-center space-y-3 p-6 bg-teal-50/60 dark:bg-slate-900/50 rounded-2xl border border-dashed border-teal-200 dark:border-slate-700">
+        <div className="w-12 h-12 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center border border-teal-100 dark:border-slate-700 p-2">
             <img src="/images/icon_first_step.png" alt="" className="w-full h-full object-contain" />
         </div>
         <div>
             <h3 className="font-bold text-teal-900 dark:text-teal-200 text-xl">Belum ada hafalan</h3>
-            <p className="text-slate-600 dark:text-slate-300 text-sm max-w-xs mx-auto mt-2 leading-relaxed">Mulai dari 3-5 ayat hari ini.</p>
+            <p className="text-slate-700 dark:text-slate-200 text-sm max-w-xs mx-auto mt-1 leading-relaxed">Mulai dari 3-5 ayat hari ini.</p>
         </div>
         <button onClick={onAdd} className="min-h-11 bg-teal-700 text-white px-8 py-3 rounded-xl text-sm font-bold hover:bg-teal-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2">
             Tambah Hafalan
@@ -177,7 +186,7 @@ const MurajaahList: React.FC<{ items: HafalanItem[], onStartReview: (item: Hafal
                             {item.stage === 0 ? "Hafalan baru" : "Murajaah"}
                         </span>
                     </div>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">Ayat {item.startAyah}-{item.endAyah}</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-200 font-medium whitespace-nowrap">Ayat {item.startAyah}-{item.endAyah}</p>
                 </div>
                 <button
                   onClick={() => onStartReview(item)}
@@ -208,15 +217,15 @@ const NotificationPermissionBanner: React.FC<{ onEnable: () => void; onClose: ()
 );
 
 const SummaryCard: React.FC<{ gamification: HafalanState["gamification"]; itemCount: number }> = ({ gamification, itemCount }) => (
-    <section aria-labelledby="ringkasan-title" className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+    <section aria-labelledby="ringkasan-title" className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
         <h2 id="ringkasan-title" className="font-bold text-slate-800 dark:text-white mb-3">Ringkasan</h2>
-        <dl className="space-y-2.5 text-sm">
+        <dl className="space-y-3.5 text-sm">
             <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-slate-600 dark:text-slate-300">Runtutan Hari</dt>
+                <dt className="text-slate-700 dark:text-slate-200">Runtutan Hari</dt>
                 <dd className="font-bold text-slate-800 dark:text-white">{gamification.currentStreak} hari</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-slate-600 dark:text-slate-300">Total hafalan</dt>
+                <dt className="text-slate-700 dark:text-slate-200">Total hafalan</dt>
                 <dd className="font-bold text-slate-800 dark:text-white">{itemCount}</dd>
             </div>
         </dl>
@@ -224,7 +233,7 @@ const SummaryCard: React.FC<{ gamification: HafalanState["gamification"]; itemCo
 );
 
 const WeeklyChallengeCard: React.FC<{ progress: number; target: number; percent: number }> = ({ progress, target, percent }) => (
-    <section aria-labelledby="tantangan-title" className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+    <section aria-labelledby="tantangan-title" className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
         <h2 id="tantangan-title" className="font-bold text-slate-800 dark:text-white mb-3">Tantangan Mingguan</h2>
         {target > 0 ? (
           <>
@@ -241,18 +250,18 @@ const WeeklyChallengeCard: React.FC<{ progress: number; target: number; percent:
             >
               <div className="bg-teal-600 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${percent}%` }}></div>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-200 mt-3 leading-relaxed">
               {progress >= target
                 ? "Tercapai · Reset Senin"
                 : `Sisa ${target - progress} XP · Reset Senin`}
             </p>
           </>
         ) : (
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Belum ada target minggu ini.</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">Belum ada target minggu ini.</p>
         )}
         <details className="mt-2">
           <summary className="min-h-11 flex items-center text-sm font-semibold text-teal-800 dark:text-teal-200 cursor-pointer list-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg">Tentang tantangan</summary>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Target XP pribadi untuk menjaga ritme murajaah. Tanpa hadiah, dihitung ulang tiap Senin.</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">Target XP pribadi untuk menjaga ritme murajaah. Tanpa hadiah, dihitung ulang tiap Senin.</p>
         </details>
     </section>
 );
@@ -263,12 +272,12 @@ const BadgesCard: React.FC<{ earnedBadgeIds: string[] }> = ({ earnedBadgeIds }) 
     const selectedUnlocked = selectedBadge ? earnedBadgeIds.includes(selectedBadge.id) : false;
 
     return (
-    <section aria-labelledby="lencana-title" className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700">
+    <section aria-labelledby="lencana-title" className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700">
         <h2 id="lencana-title" className="font-bold text-slate-800 dark:text-white mb-1">Lencana</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
+        <p className="text-sm text-slate-700 dark:text-slate-200 mb-4">
           {earnedBadgeIds.length}/{BADGES.length} terbuka · Ketuk untuk syarat
         </p>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-3">
           {BADGES.map((badge) => {
             const isUnlocked = earnedBadgeIds.includes(badge.id);
             const isSelected = selectedBadgeId === badge.id;
@@ -293,34 +302,31 @@ const BadgesCard: React.FC<{ earnedBadgeIds: string[] }> = ({ earnedBadgeIds }) 
                           {badge.icon}
                       </span>
                   )}
-                  <span className={`inline-flex items-center gap-1 text-xs font-bold ${isUnlocked ? "text-teal-800 dark:text-teal-200" : "text-slate-600 dark:text-slate-300"}`}>
-                    {isUnlocked ? <FaCheck aria-hidden="true" /> : <FaLock aria-hidden="true" />}
-                    {isUnlocked ? "Terbuka" : "Terkunci"}
+                  <span className={`text-xs ${isUnlocked ? "text-teal-800 dark:text-teal-200" : "text-slate-700 dark:text-slate-200"}`} aria-hidden="true">
+                    {isUnlocked ? <FaCheck /> : <FaLock />}
                   </span>
               </button>
             );
           })}
         </div>
-        <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-4" aria-live="polite">
-          {selectedBadge ? (
-            <>
-              <h3 className="font-bold text-slate-800 dark:text-white text-sm">{selectedBadge.name}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                {selectedUnlocked ? "Terbuka" : "Terkunci"} · Syarat: {selectedBadge.description}.
-              </p>
-            </>
-          ) : null}
-        </div>
+        {selectedBadge && (
+          <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-4" aria-live="polite">
+            <h3 className="font-bold text-slate-800 dark:text-white text-sm">{selectedBadge.name}</h3>
+            <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">
+              {selectedUnlocked ? "Sudah terbuka" : "Belum terbuka"} · Syarat: {selectedBadge.description}.
+            </p>
+          </div>
+        )}
     </section>
     );
 };
 
 // FAQ ditulis ulang di sini dengan register Anda. Isinya harus sama dengan
 // perilaku aplikasi: kuota dapat dilewati dengan konfirmasi Tetap Simpan,
-// Tantangan Mingguan tanpa hadiah, tutorial dapat dibuka lagi dari Panduan.
+// Tantangan Mingguan tanpa hadiah, tutorial dapat dibuka lagi dari Tutorial.
 const DASHBOARD_FAQ: { question: string; answer: string }[] = [
   {
-    question: "Apa itu SRS?",
+    question: "Bagaimana jadwal murajaah bekerja?",
     answer: "Pengulangan terjadwal: ayat dimurajaah tepat sebelum Anda berpeluang lupa. Lancar, jaraknya memanjang. Lupa, diulang besok.",
   },
   {
@@ -357,7 +363,7 @@ const DASHBOARD_FAQ: { question: string; answer: string }[] = [
   },
   {
     question: "Tutorial lagi?",
-    answer: "Tekan Panduan di atas dashboard.",
+    answer: "Tekan Tutorial di atas dashboard.",
   },
   {
     question: "Hapus atau ubah hafalan?",
@@ -367,18 +373,17 @@ const DASHBOARD_FAQ: { question: string; answer: string }[] = [
 
 const FaqSection: React.FC = () => (
     <section aria-labelledby="faq-title" className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 md:p-6">
-        <h2 id="faq-title" className="font-bold text-slate-800 dark:text-white text-lg">Tanya Jawab</h2>
-        <div className="mb-1"></div>
-        <div className="divide-y divide-slate-200 dark:divide-slate-700">
+        <h2 id="faq-title" className="font-bold text-slate-800 dark:text-white text-lg mb-2">Tanya Jawab</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
           {DASHBOARD_FAQ.map((item) => (
-            <details key={item.question} className="group">
+            <details key={item.question} className="group border-b border-slate-200 dark:border-slate-700">
               <summary className="min-h-11 flex items-center justify-between gap-3 py-3 cursor-pointer list-none font-semibold text-sm md:text-base text-slate-800 dark:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg">
                 <span>{item.question}</span>
                 <span className="shrink-0 text-teal-700 dark:text-teal-300 transition-transform duration-200 group-open:rotate-180" aria-hidden="true">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
                 </span>
               </summary>
-              <p className="pb-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">{item.answer}</p>
+              <p className="pb-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{item.answer}</p>
             </details>
           ))}
         </div>
@@ -574,38 +579,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
         gamification={state.gamification}
         onSettings={handleSettingsClick}
         onOpenTutorial={() => { audioService.playClick(); setShowTutorial(true); }}
+        onSwitchProfile={() => { audioService.playClick(); onLogout(); }}
       />
 
       {showNotifBanner && <NotificationPermissionBanner onEnable={handleEnableNotification} onClose={handleDismissBanner} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
-        {/* KOLOM UTAMA: jadwal hari ini dan peta perjalanan */}
+        {/* KOLOM UTAMA: jadwal hari ini dan tahapan hafalan */}
         <div className={`space-y-6 min-w-0 ${activeTab === "profile" || activeTab === "guide" ? "hidden lg:block" : "block"}`}>
-          <section aria-labelledby="jadwal-title" className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col lg:min-h-[500px]">
+          <section aria-labelledby="jadwal-title" className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
             <div className="hidden lg:flex border-b border-slate-200 dark:border-slate-700 p-2 bg-slate-50 dark:bg-slate-800/60 sticky top-0 z-dropdown">
               <button
                 onClick={() => { audioService.playClick(); setActiveTab("schedule"); }}
                 aria-pressed={desktopContentTab === "schedule"}
-                className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${desktopContentTab === "schedule" ? "bg-white dark:bg-slate-700 text-teal-800 dark:text-teal-200 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600" : "text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white"}`}
+                className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${desktopContentTab === "schedule" ? "bg-white dark:bg-slate-700 text-teal-800 dark:text-teal-200 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600" : "text-slate-700 dark:text-slate-200 hover:text-slate-800 dark:hover:text-white"}`}
               >
                 Jadwal Murajaah {dueItems.length > 0 && <span className="ml-1 bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100 px-1.5 py-0.5 rounded-full text-xs">{dueItems.length} jadwal</span>}
               </button>
               <button
                 onClick={() => { audioService.playClick(); setActiveTab("list"); }}
                 aria-pressed={desktopContentTab === "list"}
-                className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${desktopContentTab === "list" ? "bg-white dark:bg-slate-700 text-teal-800 dark:text-teal-200 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600" : "text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white"}`}
+                className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${desktopContentTab === "list" ? "bg-white dark:bg-slate-700 text-teal-800 dark:text-teal-200 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600" : "text-slate-700 dark:text-slate-200 hover:text-slate-800 dark:hover:text-white"}`}
               >
                 Daftar Hafalan
               </button>
             </div>
 
-            <div className="p-4 md:p-6 lg:flex-1 bg-white dark:bg-slate-800">
+            <div className="p-4 md:p-6 bg-white dark:bg-slate-800">
               {desktopContentTab === "schedule" ? (
-                <div className="space-y-5 lg:h-full flex flex-col">
+                <div className="space-y-5 flex flex-col">
                   <div className="flex flex-wrap justify-between items-center gap-3">
                     <div>
-                      <h2 id="jadwal-title" className="font-bold text-slate-800 dark:text-white text-lg md:text-xl">Jadwal Hari Ini</h2>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                      <h2 id="jadwal-title" className="font-bold text-slate-800 dark:text-white text-lg md:text-xl lg:sr-only">Jadwal Hari Ini</h2>
+                      <p className="text-sm text-slate-700 dark:text-slate-200 mt-0.5">
                         Kuota: {dailyUsed}/{dailyLimit} ayat{isQuotaFull ? "" : ` · Sisa ${dailyRemaining}`}
                       </p>
                       {isQuotaFull && (
@@ -615,22 +621,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </p>
                       )}
                     </div>
-                    <button
-                      onClick={() => { audioService.playClick(); onAddClick(); }}
-                      className="min-h-11 inline-flex items-center gap-1.5 text-sm font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 px-4 py-2 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900 transition-colors border border-teal-200 dark:border-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-                    >
-                      <FaPlus aria-hidden="true" /> Tambah
-                    </button>
+                    {dueItems.length > 0 && (
+                      <button
+                        onClick={() => { audioService.playClick(); onAddClick(); }}
+                        className="min-h-11 inline-flex items-center gap-1.5 text-sm font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 px-4 py-2 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900 transition-colors border border-teal-200 dark:border-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      >
+                        <FaPlus aria-hidden="true" /> Tambah
+                      </button>
+                    )}
                   </div>
 
                   {state.items.length === 0 ? (
                     <EmptyState onAdd={() => { audioService.playClick(); onAddClick(); }} />
                   ) : dueItems.length === 0 ? (
-                    <div className={`lg:flex-1 flex flex-col items-center justify-center text-center space-y-4 p-6 rounded-2xl border border-dashed ${isQuotaFull ? "bg-teal-50/70 dark:bg-teal-950/40 border-teal-300 dark:border-teal-800" : "bg-slate-50 dark:bg-slate-900/50 border-slate-300 dark:border-slate-700"}`}>
-                      <div className={`w-16 h-16 rounded-full flex items-center justify-center text-3xl ${isQuotaFull ? "bg-teal-100 dark:bg-teal-900" : "bg-slate-200 dark:bg-slate-700"}`} aria-hidden="true">{isQuotaFull ? "🎉" : "✓"}</div>
+                    <div className={`flex flex-col items-center justify-center text-center space-y-3 p-6 rounded-2xl border border-dashed ${isQuotaFull ? "bg-teal-50/70 dark:bg-teal-950/40 border-teal-300 dark:border-teal-800" : "bg-slate-50 dark:bg-slate-900/50 border-slate-300 dark:border-slate-700"}`}>
+                      <div className={`w-11 h-11 rounded-full flex items-center justify-center text-teal-800 dark:text-teal-200 ${isQuotaFull ? "bg-teal-100 dark:bg-teal-900" : "bg-slate-200 dark:bg-slate-700"}`} aria-hidden="true"><FaCheck /></div>
                       <div>
-                        <h3 className="font-bold text-lg text-slate-800 dark:text-white">{isQuotaFull ? "Target Harian Tuntas" : "Selesai"}</h3>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-xs mx-auto leading-relaxed">
+                        <h3 className="font-bold text-lg text-slate-800 dark:text-white">{isQuotaFull ? "Target harian tuntas" : "Tidak ada jadwal hari ini"}</h3>
+                        <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 max-w-xs mx-auto leading-relaxed">
                           {isQuotaFull
                             ? `${dailyUsed} ayat hari ini.`
                             : `Sisa kuota ${dailyRemaining} ayat.`}
@@ -645,9 +653,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="space-y-4 lg:h-full flex flex-col">
-                  <div className="flex flex-wrap justify-between items-center gap-3">
-                    <h2 id="jadwal-title" className="font-bold text-slate-800 dark:text-white text-lg md:text-xl">Daftar Hafalan</h2>
+                <div className="space-y-4 flex flex-col">
+                  <div className="flex flex-wrap justify-between lg:justify-end items-center gap-3">
+                    <h2 id="jadwal-title" className="font-bold text-slate-800 dark:text-white text-lg md:text-xl lg:sr-only">Daftar Hafalan</h2>
                     <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => { audioService.playClick(); onAddClick(); }}
@@ -664,9 +672,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </button>
                     </div>
                   </div>
-                  <div className="lg:flex-1 lg:overflow-y-auto lg:pr-1 custom-scrollbar">
+                  <div>
                     {allItems.length === 0 ? (
-                      <p className="text-center py-12 text-slate-600 dark:text-slate-300 text-sm">Belum ada hafalan.</p>
+                      <p className="text-center py-6 text-slate-700 dark:text-slate-200 text-sm">Belum ada hafalan.</p>
                     ) : (
                       <ul className="space-y-2">
                         {allItems.map((item) => (
@@ -674,19 +682,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => { audioService.playClick(); setSelectedDetailItem(item); }}
-                              aria-label={`Lihat detail ${item.surahName} ayat ${item.startAyah} sampai ${item.endAyah}, status ${item.stage >= 5 ? "mutqin" : "dalam proses"}`}
-                              className="w-full min-h-11 p-4 rounded-2xl border flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-3 text-left hover:shadow-md transition-shadow bg-white dark:bg-slate-700/30 border-slate-200 dark:border-slate-700 hover:border-teal-400 dark:hover:border-teal-600 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                              aria-label={`Lihat detail ${item.surahName} ayat ${item.startAyah} sampai ${item.endAyah}, ${item.stage >= 5 ? "mutqin" : item.stage === 0 ? "hafalan baru" : "sedang dimurajaah"}`}
+                              className="w-full min-h-11 p-4 rounded-2xl border flex items-center gap-3 text-left hover:shadow-md transition-shadow bg-white dark:bg-slate-700/30 border-slate-200 dark:border-slate-700 hover:border-teal-400 dark:hover:border-teal-600 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                             >
-                              <span className="min-w-0">
+                              <span className="min-w-0 flex-1">
                                 <span className="block font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-teal-800 dark:group-hover:text-teal-200 break-words">
-                                  {item.surahName} <span className="text-slate-600 dark:text-slate-300 font-normal ml-1 text-xs whitespace-nowrap">Ayat {item.startAyah}-{item.endAyah}</span>
+                                  {item.surahName} <span className="text-slate-700 dark:text-slate-200 font-normal ml-1 text-xs whitespace-nowrap">Ayat {item.startAyah}-{item.endAyah}</span>
                                 </span>
-                                <span className="block text-xs text-slate-600 dark:text-slate-300 mt-1 font-medium">
+                                <span className="block text-sm text-slate-700 dark:text-slate-200 mt-1 font-medium">
                                   Murajaah berikutnya: {formatDate(item.nextReviewDate)}
                                 </span>
                               </span>
-                              <span className={`shrink-0 text-xs px-2 py-1 rounded-md font-bold border ${item.stage >= 5 ? "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800" : "bg-slate-50 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600"}`}>
-                                {item.stage >= 5 ? "Mutqin" : `Tahap SRS ${item.stage}`}
+                              <span className="flex shrink-0 items-center gap-2">
+                                <span className={`text-xs px-2 py-1 rounded-md font-bold border ${item.stage >= 5 ? "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800" : "bg-slate-50 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600"}`}>
+                                  {item.stage >= 5 ? "Mutqin" : item.stage === 0 ? "Baru" : "Dimurajaah"}
+                                </span>
+                                <FaChevronRight aria-hidden="true" className="text-slate-700 dark:text-slate-200" />
                               </span>
                             </button>
                           </li>
@@ -703,7 +714,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* KOLOM SAMPING: ringkasan gamifikasi */}
-        <aside className={`space-y-6 min-w-0 ${activeTab === "profile" ? "block" : "hidden lg:block"}`} aria-label="Ringkasan dan pencapaian">
+        <aside className={`space-y-8 min-w-0 ${activeTab === "profile" ? "block" : "hidden lg:block"}`} aria-label="Ringkasan dan pencapaian">
           <SummaryCard gamification={state.gamification} itemCount={state.items.length} />
           <WeeklyChallengeCard
             progress={state.gamification.weeklyChallengeProgress}
@@ -711,12 +722,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
             percent={challengePercent}
           />
           <BadgesCard earnedBadgeIds={state.gamification.badges} />
-          <button
-            onClick={() => { audioService.playClick(); onLogout(); }}
-            className="w-full min-h-11 py-3.5 rounded-2xl border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-          >
-            Ganti Profil
-          </button>
         </aside>
       </div>
 
@@ -739,13 +744,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
             { id: "schedule", icon: <FaCalendarAlt aria-hidden="true" />, label: "Jadwal" },
             { id: "list", icon: <FaList aria-hidden="true" />, label: "Daftar" },
             { id: "guide", icon: <FaBookOpen aria-hidden="true" />, label: "Panduan" },
-            { id: "profile", icon: <FaUser aria-hidden="true" />, label: "Profil" }
+            { id: "profile", icon: <FaMedal aria-hidden="true" />, label: "Pencapaian" }
         ].map(tab => (
             <button
               key={tab.id}
               onClick={() => { audioService.playClick(); setActiveTab(tab.id as TabView); }}
               aria-current={activeTab === tab.id ? "page" : undefined}
-              className={`flex-1 min-h-11 flex flex-col items-center justify-center p-2 rounded-xl transition-colors ${activeTab === tab.id ? "text-teal-800 dark:text-teal-200 font-bold bg-teal-50 dark:bg-teal-950/60" : "text-slate-600 dark:text-slate-300 font-medium"}`}
+              className={`flex-1 min-h-11 flex flex-col items-center justify-center p-2 rounded-xl transition-colors ${activeTab === tab.id ? "text-teal-800 dark:text-teal-200 font-bold bg-teal-50 dark:bg-teal-950/60" : "text-slate-700 dark:text-slate-200 font-medium"}`}
             >
                 <span className="text-lg mb-1">{tab.icon}</span>
                 <span className="text-xs">{tab.label}</span>

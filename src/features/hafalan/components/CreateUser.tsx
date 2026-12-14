@@ -27,6 +27,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
     const [target, setTarget] = useState(30);
     const [nameError, setNameError] = useState<string | null>(null);
     const [isPreviewRevealed, setIsPreviewRevealed] = useState(false);
+    const [isPreviewOpenMobile, setIsPreviewOpenMobile] = useState(false);
     const nameInputRef = useRef<HTMLInputElement>(null);
 
     const handleCreate = (e: React.FormEvent) => {
@@ -43,7 +44,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
     };
 
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 md:py-10 animate-fade-in-up">
+      <div className="mx-auto flex w-full max-w-5xl flex-col px-4 py-6 md:py-10 lg:min-h-[calc(100dvh-11rem)] lg:justify-center lg:py-8 animate-fade-in-up">
         <div className="flex items-center mb-6 md:mb-8">
           {hasUsers && (
             <button
@@ -59,21 +60,36 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
             </button>
           )}
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">
+            <h1 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white">
               Buat Profil Baru
             </h1>
+            <p className="mt-1 text-sm md:text-base text-slate-700 dark:text-slate-200">
+              Satu profil lokal untuk jadwal murajaah Anda.
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-10 items-stretch">
           <section
             aria-labelledby="preview-heading"
             className="order-2 lg:order-1 bg-teal-50/70 dark:bg-slate-800 border border-teal-100 dark:border-slate-700 rounded-2xl p-5 md:p-8"
           >
-            <h2 id="preview-heading" className="text-lg md:text-xl font-bold text-slate-900 dark:text-white">
-              Cara menghafal
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Ayat terblur dulu. Uji ingatan, baru buka.</p>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="preview-heading" className="text-lg md:text-xl font-bold text-slate-900 dark:text-white">
+                Cara menghafal
+              </h2>
+              <button
+                type="button"
+                aria-expanded={isPreviewOpenMobile}
+                aria-controls="preview-body"
+                onClick={() => setIsPreviewOpenMobile((prev) => !prev)}
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-bold text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 lg:hidden"
+              >
+                {isPreviewOpenMobile ? "Tutup" : "Lihat"}
+              </button>
+            </div>
+            <div id="preview-body" className={isPreviewOpenMobile ? "block" : "hidden lg:block"}>
+            <p className="text-sm text-slate-700 dark:text-slate-200 mt-2">Ayat terblur dulu. Uji ingatan, baru buka.</p>
 
             <div className="mt-5 bg-white dark:bg-slate-900 border border-teal-100 dark:border-slate-700 rounded-xl px-5 py-6 shadow-sm">
               <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 mb-3">
@@ -106,7 +122,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
               </button>
             </div>
 
-            <ol className="hidden sm:block mt-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            <ol className="mt-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
               <li className="flex gap-3">
                 <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">1</span>
                 <span><strong className="text-slate-900 dark:text-white">Hafalkan</strong> sesuai target harian.</span>
@@ -124,14 +140,15 @@ export const CreateUser: React.FC<CreateUserProps> = ({ hasUsers, onBack, onCrea
             <p className="mt-6 rounded-xl border border-teal-100 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 px-4 py-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
 Data tersimpan di browser ini, tanpa akun.
             </p>
+            </div>
           </section>
 
           <form
             onSubmit={handleCreate}
             noValidate
-            className="order-1 lg:order-2 bg-white dark:bg-slate-800 p-5 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
+            className="order-1 lg:order-2 flex flex-col bg-white dark:bg-slate-800 p-5 sm:p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700"
           >
-            <div className="space-y-6">
+            <div className="flex flex-1 flex-col space-y-6">
               <div>
                 <label htmlFor="profile-name" className="block text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
                   Nama Panggilan
@@ -141,6 +158,7 @@ Data tersimpan di browser ini, tanpa akun.
                   id="profile-name"
                   type="text"
                   autoComplete="nickname"
+                  maxLength={40}
                   aria-invalid={nameError ? true : undefined}
                   aria-describedby={nameError ? "profile-name-help profile-name-error" : "profile-name-help"}
                   className={`w-full min-h-11 border rounded-xl p-4 focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white ${
@@ -153,7 +171,10 @@ Data tersimpan di browser ini, tanpa akun.
                   }}
                   placeholder="Contoh: Abdullah"
                 />
-                <p id="profile-name-help" className="sr-only">Label profil lokal di browser ini, bukan nama akun.</p>
+                <p id="profile-name-help" className="sr-only">Label profil lokal di browser ini, bukan nama akun. Maksimal 40 karakter.</p>
+                {name.length > 32 && (
+                  <p className="text-sm text-slate-700 dark:text-slate-200 mt-2" aria-hidden="true">{name.length}/40 karakter</p>
+                )}
                 {nameError && (
                   <p id="profile-name-error" role="alert" className="text-sm font-semibold text-red-700 dark:text-red-300 mt-2">
                     {nameError}
@@ -165,7 +186,7 @@ Data tersimpan di browser ini, tanpa akun.
                 <legend className="block text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">
                   Beban Harian
                 </legend>
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                   {LOAD_OPTIONS.map((option) => {
                     const isSelected = level === option.value;
                     return (
@@ -177,7 +198,7 @@ Data tersimpan di browser ini, tanpa akun.
                           audioService.playClick();
                           setLevel(option.value);
                         }}
-                        className={`min-h-11 p-3 sm:p-4 rounded-xl border-2 flex flex-col items-center justify-center text-center transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${
+                        className={`min-h-11 p-3 sm:p-4 rounded-xl border-2 flex flex-row sm:flex-col items-center justify-between sm:justify-center gap-3 text-left sm:text-center transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 ${
                           isSelected
                             ? "bg-teal-700 text-white border-teal-700"
                             : "bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-teal-50 dark:hover:bg-slate-600"
@@ -188,11 +209,13 @@ Data tersimpan di browser ini, tanpa akun.
                           {option.label}
                           {isSelected && <span className="sr-only">(dipilih)</span>}
                         </span>
-                        <span className="text-sm font-semibold mt-1">
-                          {option.ayat} ayat/hari
-                        </span>
-                        <span className={`text-xs mt-1 leading-snug ${isSelected ? "text-teal-50" : "text-slate-600 dark:text-slate-300"}`}>
-                          {option.estimate}
+                        <span className="flex flex-col items-end sm:items-center">
+                          <span className="text-sm font-semibold sm:mt-1">
+                            {option.ayat} ayat/hari
+                          </span>
+                          <span className={`text-sm mt-0.5 leading-snug ${isSelected ? "text-teal-50" : "text-slate-700 dark:text-slate-200"}`}>
+                            {option.estimate}
+                          </span>
                         </span>
                       </button>
                     );
@@ -221,7 +244,7 @@ Data tersimpan di browser ini, tanpa akun.
                     <span className="icon-wrapper w-5 h-5"><FaChevronDown /></span>
                   </div>
                 </div>
-                <p id="hafalan-focus-help" className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+                <p id="hafalan-focus-help" className="text-sm text-slate-700 dark:text-slate-200 mt-2 leading-relaxed">
                   {target === 30 && "An-Naba sampai An-Nas. Untuk pemula."}
                   {target === 29 && "Al-Mulk sampai Al-Mursalat."}
                   {target === 1 && "Urut dari Al-Fatihah."}
@@ -229,19 +252,13 @@ Data tersimpan di browser ini, tanpa akun.
                 </p>
               </div>
 
-              <div>
+              <div className="mt-auto pt-2">
                 <button
                   type="submit"
-                  aria-describedby={!name.trim() ? "create-profile-hint" : undefined}
                   className="w-full min-h-11 bg-teal-700 text-white font-bold py-4 rounded-xl hover:bg-teal-800 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
                 >
                   Mulai Menghafal
                 </button>
-                {!name.trim() && (
-                  <p id="create-profile-hint" className="text-sm text-slate-600 dark:text-slate-300 mt-2 text-center">
-                    Isi nama dulu.
-                  </p>
-                )}
               </div>
             </div>
           </form>

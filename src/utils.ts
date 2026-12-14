@@ -21,10 +21,13 @@ export const formatDate = (
     month: "short",
     year: "numeric",
   };
-  return new Date(dateString).toLocaleDateString(
-    "id-ID",
-    options || defaultOptions
-  );
+  // Date-only values are calendar dates, not UTC instants. Parse them
+  // at local noon so the displayed day never shifts by timezone.
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim());
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 12)
+    : new Date(dateString);
+  return date.toLocaleDateString("id-ID", options || defaultOptions);
 };
 
 // Greatest Common Divisor (with input guards)

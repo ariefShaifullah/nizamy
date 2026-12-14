@@ -57,7 +57,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
         const key = Object.keys(SUGGESTIONS_DB).find(
             (candidate) => candidate !== 'default' && path.includes(candidate),
         );
-        return SUGGESTIONS_DB[key ?? 'default'].slice(0, 3);
+        return SUGGESTIONS_DB[key ?? 'default'].slice(0, 2);
     }, [location.pathname]);
 
     // Fokus pindah ke tombol Berhenti saat panel terbuka, supaya pengguna
@@ -78,7 +78,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
     const shownFinal = finalTranscript || (status !== 'listening' ? transcript : '');
     const shownInterim = status === 'listening' ? interimTranscript : '';
 
-    let description = 'Ucapkan perintah Anda, misalnya contoh di bawah ini.';
+    let description = 'Ucapkan perintah Anda.';
     if (status === 'processing') {
         description = 'Mohon tunggu, perintah Anda sedang diproses.';
     } else if (status === 'success') {
@@ -86,7 +86,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
     } else if (status === 'error') {
         description = errorMessage ?? 'Asisten Suara mengalami kendala. Coba lagi sebentar lagi.';
     } else if (status === 'standby') {
-        description = 'Mikrofon berhenti karena belum ada suara yang terdengar. Ketuk Coba Lagi bila Anda siap bicara.';
+        description = 'Belum ada suara terdengar. Ketuk Coba Lagi bila siap bicara.';
     }
 
     // z-modal: panel harus di atas bar sesi hafalan (z-overlay) dan header (z-header).
@@ -103,12 +103,12 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Asisten Suara"
-                className="relative w-full max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.35)] border-t border-slate-200 dark:border-slate-700 p-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] animate-fade-in-up"
+                className="relative w-full max-w-md mx-auto bg-white dark:bg-slate-900 rounded-t-2xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.35)] border-t border-slate-200 dark:border-slate-700 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] animate-fade-in-up"
             >
                 <div className="flex items-start gap-4">
                     <div
                         aria-hidden="true"
-                        className={`relative shrink-0 w-14 h-14 rounded-full flex items-center justify-center ${
+                        className={`relative shrink-0 w-11 h-11 rounded-full flex items-center justify-center ${
                             status === 'error'
                                 ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300'
                                 : status === 'success'
@@ -118,9 +118,6 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         }`}
                     >
-                        {status === 'listening' && (
-                            <span className="absolute inset-0 rounded-full bg-teal-500/25 animate-ping" />
-                        )}
                         <span className="relative icon-wrapper w-6 h-6 flex items-center justify-center">
                             {status === 'processing' ? (
                                 <span className="w-6 h-6 border-[3px] border-white/40 border-t-white rounded-full animate-spin" />
@@ -146,7 +143,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                             className={`mt-1 text-sm leading-relaxed ${
                                 status === 'error'
                                     ? 'text-red-700 dark:text-red-300'
-                                    : 'text-slate-600 dark:text-slate-300'
+                                    : 'text-slate-700 dark:text-slate-200'
                             }`}
                         >
                             {description}
@@ -165,24 +162,24 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                     </button>
                 </div>
 
-                <div className="mt-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
+                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                         Ucapan Anda
                     </p>
-                    <div aria-live="polite" className="mt-2 min-h-[3rem] space-y-1">
+                    <div aria-live="polite" className="mt-1 min-h-[2.5rem] space-y-1">
                         {shownFinal && (
                             <p className="text-base font-semibold text-slate-900 dark:text-white">
                                 {shownFinal}
                             </p>
                         )}
                         {shownInterim && (
-                            <p className="text-base text-slate-600 dark:text-slate-300">
+                            <p className="text-base text-slate-700 dark:text-slate-200">
                                 {shownInterim}
                                 <span className="text-sm"> (sementara)</span>
                             </p>
                         )}
                         {!shownFinal && !shownInterim && (
-                            <p className="text-sm text-slate-600 dark:text-slate-300">
+                            <p className="text-sm text-slate-700 dark:text-slate-200">
                                 {isActive
                                     ? 'Belum ada ucapan yang terdengar.'
                                     : 'Tidak ada ucapan yang tercatat.'}
@@ -193,14 +190,14 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
 
                 {isSupported && status !== 'success' && (
                     <div className="mt-4">
-                        <p className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                             Contoh perintah
                         </p>
                         <ul className="mt-2 flex flex-wrap gap-2">
                             {suggestions.map((suggestion) => (
                                 <li
                                     key={suggestion}
-                                    className="rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/30 px-3 py-1.5 text-sm font-medium text-teal-800 dark:text-teal-200"
+                                    className="rounded-full border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/30 px-3 py-1.5 text-sm font-semibold text-teal-900 dark:text-teal-100"
                                 >
                                     &ldquo;{suggestion}&rdquo;
                                 </li>
@@ -209,7 +206,7 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                     </div>
                 )}
 
-                <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3">
+                <div className="mt-4 flex items-center justify-end gap-2">
                     {(status === 'error' || status === 'standby') && isSupported && (
                         <button
                             type="button"
@@ -226,9 +223,9 @@ export const VoiceAssistant: React.FC<VoiceAssistantOverlayProps> = ({
                         type="button"
                         ref={stopButtonRef}
                         onClick={onStop}
-                        className={`flex-1 min-h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+                        className={`min-h-11 px-5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
                             isActive
-                                ? 'bg-red-700 hover:bg-red-800 text-white'
+                                ? 'border border-red-300 dark:border-red-700 bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40'
                                 : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
                         }`}
                     >

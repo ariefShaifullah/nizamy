@@ -54,7 +54,7 @@ export const UserSelection: React.FC<UserSelectionProps> = ({
           <h1 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white mb-2 md:mb-3">
             Siapa yang akan menghafal?
           </h1>
-          <p className="text-sm md:text-base text-slate-600 dark:text-slate-300">
+          <p className="text-sm md:text-base text-slate-700 dark:text-slate-200">
             Pilih profil Anda untuk melanjutkan murajaah. Profil tersimpan lokal di browser ini, tanpa akun.
           </p>
         </div>
@@ -64,7 +64,7 @@ export const UserSelection: React.FC<UserSelectionProps> = ({
             role="status"
             className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 px-4 py-3"
           >
-            <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
+            <p className="min-w-0 break-words text-sm font-medium text-amber-900 dark:text-amber-100">
               Profil {deletedProfileName} beserta data hafalannya sudah dihapus.
             </p>
             <div className="flex gap-2 shrink-0">
@@ -110,10 +110,10 @@ export const UserSelection: React.FC<UserSelectionProps> = ({
                 </div>
 
                 <div className="flex-1 md:w-full px-1 min-w-0">
-                  <h2 className="font-bold text-slate-900 dark:text-white text-base md:text-lg break-words">
+                  <h2 title={user.name} className="font-bold text-slate-900 dark:text-white text-base md:text-lg truncate">
                     {user.name}
                   </h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">Tingkat {user.level}</p>
+                  <p className="text-sm text-slate-700 dark:text-slate-200">Tingkat {user.level}</p>
                 </div>
               </button>
 

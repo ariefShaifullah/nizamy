@@ -1,7 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { getAyahAudioUrl } from "../logic/hafalan.service.ts";
 import { QORI_LIST } from "../../../constants.ts";
 import { useToast } from "../../../components/ui/Toast.tsx";
+import { FaCog, FaTimes } from "react-icons/fa";
 
 interface QuranPlayerProps {
   surahNo: number;
@@ -15,7 +17,11 @@ interface QuranPlayerProps {
   onSpeedChange?: (speed: number) => void;
   audioRepeat?: RepeatOption;
   onRepeatChange?: (repeat: RepeatOption) => void;
-  onClose?: () => void;
+  /** Grading buttons rendered at the end of the same slim row. */
+  trailing?: React.ReactNode;
+  /** Reports play/pause so the session can label the active ayat honestly.
+      Pass a stable setter, not an inline closure. */
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 type RepeatOption = 1 | 3 | 5 | "continuous";
@@ -32,6 +38,15 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-300 dark:focus-visible:ring-offset-slate-900";
 
+const iconButton =
+  "w-11 h-11 shrink-0 rounded-full flex items-center justify-center";
+
+/**
+ * Slim player bar. It lives inside the session bottom dock, so it is one
+ * row: prev, play/pause, next, play state, settings, grading. Repeat,
+ * speed, and qari sit in a sheet that opens on demand instead of taking
+ * screen space all the time. The ayat is the content, this is a remote.
+ */
 export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   surahNo,
   startAyah,
@@ -44,7 +59,8 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   onSpeedChange,
   audioRepeat,
   onRepeatChange,
-  onClose,
+  trailing,
+  onPlayingChange,
 }) => {
   const { showToast } = useToast();
   const qoriSelectId = useId();
@@ -55,6 +71,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
       : startAyah,
   );
   const [isPlaying, setIsPlaying] = useState(autoPlay);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedQori, setSelectedQori] = useState(
     () => localStorage.getItem("preferredQori") || "Husary_64kbps",
   );
@@ -104,6 +121,28 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
       onHighlightRef.current(0);
     };
   }, []);
+
+  useEffect(() => {
+    onPlayingChange?.(isPlaying);
+  }, [isPlaying, onPlayingChange]);
+
+  useEffect(() => {
+    return () => onPlayingChange?.(false);
+  }, [onPlayingChange]);
+
+  // Escape closes the settings sheet first. Capture phase plus
+  // stopImmediatePropagation keeps the session-level Escape exit from
+  // also firing while the sheet is open.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation();
+      setSettingsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [settingsOpen]);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -194,14 +233,10 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
     onSpeedChange?.(newSpeed);
   };
 
-  const statusText = isBuffering
-    ? "Memuat"
-    : isPlaying
-      ? "Diputar"
-      : "Berhenti";
+  const statusText = isBuffering ? "Memuat" : isPlaying ? "Diputar" : "Berhenti";
 
   return (
-    <div className="bg-white dark:bg-slate-900 p-3 flex flex-col gap-3">
+    <div className="relative">
       <audio
         ref={audioRef}
         onEnded={handleEnded}
@@ -214,13 +249,28 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Thin progress line on the top edge of the bar. */}
+      <div
+        className="absolute inset-x-0 top-0 h-0.5 bg-slate-200 dark:bg-slate-700 overflow-hidden rounded-t-xl"
+        role="progressbar"
+        aria-label={`Kemajuan audio, ayat ${position} dari ${totalAyahs}`}
+        aria-valuemin={1}
+        aria-valuemax={totalAyahs}
+        aria-valuenow={position}
+      >
+        <div
+          className="h-full bg-teal-600 dark:bg-teal-400 transition-all duration-300 motion-reduce:transition-none"
+          style={{ width: `${(position / totalAyahs) * 100}%` }}
+        />
+      </div>
+
+      <div className="flex flex-nowrap items-center gap-1 px-1.5 py-1.5 sm:px-2">
         <button
           type="button"
           onClick={() => goToAyah(currentAyah - 1)}
           disabled={currentAyah <= startAyah}
           aria-label="Ayat sebelumnya"
-          className={`w-11 h-11 shrink-0 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+          className={`${iconButton} text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -232,7 +282,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
           onClick={() => setIsPlaying(!isPlaying)}
           aria-label={isPlaying ? "Jeda audio" : "Putar audio"}
           aria-pressed={isPlaying}
-          className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center shadow-sm ${
+          className={`${iconButton} w-11 shadow-sm ${
             isPlaying
               ? "bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200"
               : "bg-teal-700 text-white hover:bg-teal-800"
@@ -259,114 +309,135 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
           onClick={() => goToAyah(currentAyah + 1)}
           disabled={currentAyah >= endAyah}
           aria-label="Ayat berikutnya"
-          className={`w-11 h-11 shrink-0 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+          className={`${iconButton} text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
           </svg>
         </button>
 
-        <div className="order-5 basis-full min-w-0 sm:order-none sm:basis-auto sm:flex-1">
-          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex flex-wrap justify-between gap-x-3">
-            <span>
-              Ayat {currentAyah}
-            </span>
-            <span className="text-sm font-medium text-teal-800 dark:text-teal-300" role="status">
-              {statusText}
-            </span>
-          </div>
-          <div
-            className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mt-1.5 overflow-hidden"
-            role="progressbar"
-            aria-label={`Kemajuan audio, ayat ${position} dari ${totalAyahs}`}
-            aria-valuemin={1}
-            aria-valuemax={totalAyahs}
-            aria-valuenow={position}
-          >
-            <div
-              className="bg-teal-600 dark:bg-teal-400 h-2 rounded-full transition-all duration-300 motion-reduce:transition-none"
-              style={{ width: `${(position / totalAyahs) * 100}%` }}
-            />
-          </div>
-        </div>
+        {/* One ayah indicator lives in the session bar. The player only
+            shows its own state, in full-strength text. */}
+        <p className="hidden min-w-0 flex-1 truncate px-1 text-sm font-semibold text-slate-700 dark:text-slate-200 sm:block" aria-hidden="true">
+          {statusText}
+        </p>
+        <span className="sr-only" role="status">
+          Audio ayat {currentAyah}, {position} dari {totalAyahs}, {statusText}
+        </span>
 
-        {onClose && (
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Pengaturan player: ulangi, kecepatan, qari"
+          aria-haspopup="dialog"
+          className={`${iconButton} text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+        >
+          <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
+            <FaCog />
+          </span>
+        </button>
+
+        {trailing}
+      </div>
+
+      {settingsOpen && createPortal(
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Pengaturan player">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Tutup bantuan audio"
-            className={`min-h-11 shrink-0 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
-          >
-            Tutup
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div>
-          <span id={`${qoriSelectId}-repeat-label`} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
-            Ulangi
-          </span>
-          <div className="flex flex-wrap gap-1" role="group" aria-labelledby={`${qoriSelectId}-repeat-label`}>
-            {REPEAT_OPTIONS.map((option) => (
+            aria-label="Tutup pengaturan player"
+            onClick={() => setSettingsOpen(false)}
+            className="absolute inset-0 bg-slate-950/50"
+          />
+          <div className="relative w-full max-w-md max-h-[75dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Player</h2>
               <button
-                key={String(option.value)}
                 type="button"
-                aria-pressed={repeatOption === option.value}
-                onClick={() => {
-                  repeatDoneRef.current = 0;
-                  setRepeatOption(option.value);
-                  onRepeatChange?.(option.value);
-                }}
-                className={`min-h-11 min-w-11 px-3 rounded-lg border text-sm font-semibold ${
-                  repeatOption === option.value
-                    ? "bg-teal-700 border-teal-700 text-white"
-                    : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
-                } ${focusRing}`}
+                onClick={() => setSettingsOpen(false)}
+                aria-label="Tutup pengaturan player"
+                className={`${iconButton} text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
               >
-                {option.label}
+                <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
+                  <FaTimes />
+                </span>
               </button>
-            ))}
+            </div>
+
+            <div className="mt-3">
+              <span id={`${qoriSelectId}-repeat-label`} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Ulangi
+              </span>
+              <div className="grid grid-cols-4 gap-1.5" role="group" aria-labelledby={`${qoriSelectId}-repeat-label`}>
+                {REPEAT_OPTIONS.map((option) => (
+                  <button
+                    key={String(option.value)}
+                    type="button"
+                    aria-pressed={repeatOption === option.value}
+                    onClick={() => {
+                      repeatDoneRef.current = 0;
+                      setRepeatOption(option.value);
+                      onRepeatChange?.(option.value);
+                    }}
+                    className={`min-h-11 px-2 rounded-lg border text-sm font-semibold ${
+                      repeatOption === option.value
+                        ? "bg-teal-700 border-teal-700 text-white"
+                        : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    } ${focusRing}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={speedSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  Kecepatan
+                </label>
+                <select
+                  id={speedSelectId}
+                  value={String(playbackSpeed)}
+                  onChange={handleSpeedChange}
+                  className={`min-h-11 w-full text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
+                >
+                  {SPEED_OPTIONS.map((speed) => (
+                    <option key={speed} value={String(speed)}>
+                      {speed}x
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={qoriSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  Qari
+                </label>
+                <select
+                  id={qoriSelectId}
+                  value={selectedQori}
+                  onChange={handleQoriChange}
+                  className={`min-h-11 w-full text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
+                >
+                  {QORI_LIST.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className={`mt-4 min-h-11 w-full rounded-lg bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 ${focusRing}`}
+            >
+              Selesai
+            </button>
           </div>
-        </div>
-
-        <div>
-          <label htmlFor={speedSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
-            Kecepatan
-          </label>
-          <select
-            id={speedSelectId}
-            value={String(playbackSpeed)}
-            onChange={handleSpeedChange}
-            className={`min-h-11 text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
-          >
-            {SPEED_OPTIONS.map((speed) => (
-              <option key={speed} value={String(speed)}>
-                {speed}x
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="min-w-0">
-          <label htmlFor={qoriSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
-            Qari
-          </label>
-          <select
-            id={qoriSelectId}
-            value={selectedQori}
-            onChange={handleQoriChange}
-            className={`min-h-11 max-w-full text-sm border border-slate-300 dark:border-slate-600 rounded-lg px-2 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 ${focusRing}`}
-          >
-            {QORI_LIST.map((q) => (
-              <option key={q.id} value={q.id}>
-                {q.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };

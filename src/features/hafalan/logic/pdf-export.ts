@@ -199,6 +199,8 @@ export const exportHafalanToPdf = async (state: HafalanState) => {
 
     drawFooter();
 
-    const filename = `Laporan_Hafalan_${profileName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const filename = `Laporan_Hafalan_${profileName.replace(/\s+/g, '_')}_${localDate}.pdf`;
     pdf.save(filename);
 };

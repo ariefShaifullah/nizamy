@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import type {
     HafalanState,
     HafalanItem,
@@ -14,7 +14,7 @@ import {
     recordReviewActivity, deleteHafalanItem, updateHafalanItemRange,
     restoreDeletedUser as serviceRestoreDeletedUser,
     saveActiveSession, loadActiveSession, clearActiveSession,
-    saveLastUserId, clearLastUserId,
+    saveLastUserId, clearLastUserId, normalizeProfileName,
 } from '../logic/hafalan.service.ts';
 import { BADGES, WEEKLY_CHALLENGE_TARGET } from '../constants.ts';
 import { useUserList } from './useUserList.ts';
@@ -28,7 +28,7 @@ const INITIAL_STATE: HafalanState = {
     }
 };
 
-export type HafalanView =
+type HafalanView =
     | 'user_selection'
     | 'create_user'
     | 'dashboard'
@@ -67,7 +67,21 @@ export const useHafalan = () => {
     stateRef.current = state;
     const activeItemRef = useRef(activeSessionItem);
     activeItemRef.current = activeSessionItem;
+    const viewRef = useRef(view);
+    viewRef.current = view;
     const restoreAttemptedRef = useRef(false);
+
+    // Saves run one after another in order. Without this, two quick
+    // toggles (terjemahan lalu transliterasi) start two IndexedDB writes
+    // that can finish out of order, and the older snapshot overwrites
+    // the newer one. That is how a toggle could be off again after a
+    // reload even though it was saved.
+    const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+    const enqueueSave = useCallback((snapshot: HafalanState) => {
+        saveChainRef.current = saveChainRef.current
+            .then(() => saveUserData(snapshot))
+            .catch(err => console.error("Failed to save data in background", err));
+    }, []);
 
     // First load: if a review session was saved before a reload, return
     // straight to it. A saved session whose profile or item no longer
@@ -122,13 +136,31 @@ export const useHafalan = () => {
         }
     }, [usersList.length, isUserListLoading]);
 
-    // Auto-save (fire and forget in background). This is the persistence
-    // path for every state change below, including profile fields.
+    // Auto-save in order (see saveChainRef). This is the persistence
+    // path for every state change below, including showTranslation and
+    // showTransliteration from the review session.
     useEffect(() => {
         if (state.profile && view !== 'user_selection' && view !== 'create_user') {
-            saveUserData(state).catch(err => console.error("Failed to save data in background", err));
+            enqueueSave(state);
         }
-    }, [state, view]);
+    }, [state, view, enqueueSave]);
+
+    // Last chance before the page goes away: queue one final save of the
+    // newest state so a reload right after a toggle keeps the toggle.
+    useEffect(() => {
+        const flush = () => {
+            const snapshot = stateRef.current;
+            if (
+                snapshot.profile &&
+                viewRef.current !== 'user_selection' &&
+                viewRef.current !== 'create_user'
+            ) {
+                enqueueSave(snapshot);
+            }
+        };
+        window.addEventListener('pagehide', flush);
+        return () => window.removeEventListener('pagehide', flush);
+    }, [enqueueSave]);
 
     const actions = useMemo(() => {
         const beginSession = (item: HafalanItem, isPractice: boolean) => {
@@ -160,6 +192,11 @@ export const useHafalan = () => {
             const prev = stateRef.current;
             if (!prev.profile) return;
             const { userId: _ignored, ...safeFields } = fields;
+            // Batas nama hanya saat nama benar-benar diganti, supaya
+            // nama lama yang panjang tidak terpotong oleh simpan lain.
+            if (safeFields.name !== undefined && safeFields.name !== prev.profile.name) {
+                safeFields.name = normalizeProfileName(safeFields.name) || prev.profile.name;
+            }
             const profile: HafalanProfile = { ...prev.profile, ...safeFields };
             if (safeFields.skillLevel && safeFields.linesPerDay === undefined) {
                 profile.linesPerDay = linesPerDayFor(safeFields.skillLevel);
@@ -203,11 +240,16 @@ export const useHafalan = () => {
             updateProfile: async (updates: { name: string, skillLevel: HafalanSkillLevel, targetJuz: number, reminderEnabled?: boolean, reminderTime?: string }) => {
                 const prev = stateRef.current;
                 if (prev.profile) {
+                    const name =
+                        updates.name !== prev.profile.name
+                            ? normalizeProfileName(updates.name) || prev.profile.name
+                            : prev.profile.name;
                     setState({
                         ...prev,
                         profile: {
                             ...prev.profile,
                             ...updates,
+                            name,
                             linesPerDay: linesPerDayFor(updates.skillLevel),
                         },
                     });
@@ -296,16 +338,35 @@ export const useHafalan = () => {
                 }
                 return true;
             },
+            // Posisi ayat dan player disimpan sinkron ke localStorage,
+            // jadi reload di tengah sesi kembali ke tempat yang sama.
+            // Laporan dari sesi lama yang itemnya sudah berganti diabaikan.
             reportSessionAyah: (ayah: number) => {
                 const saved = loadActiveSession();
-                if (saved && saved.activeAyah !== ayah) {
-                    saveActiveSession({ ...saved, activeAyah: ayah });
+                if (
+                    saved &&
+                    saved.itemId === activeItemRef.current?.id &&
+                    saved.activeAyah !== ayah
+                ) {
+                    saveActiveSession({
+                        ...saved,
+                        activeAyah: ayah,
+                        savedAt: new Date().toISOString(),
+                    });
                 }
             },
             reportSessionPlayer: (showPlayer: boolean) => {
                 const saved = loadActiveSession();
-                if (saved && saved.showPlayer !== showPlayer) {
-                    saveActiveSession({ ...saved, showPlayer });
+                if (
+                    saved &&
+                    saved.itemId === activeItemRef.current?.id &&
+                    saved.showPlayer !== showPlayer
+                ) {
+                    saveActiveSession({
+                        ...saved,
+                        showPlayer,
+                        savedAt: new Date().toISOString(),
+                    });
                 }
             },
             startReview: (item: HafalanItem) => beginSession(item, false),

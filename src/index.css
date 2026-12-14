@@ -38,7 +38,10 @@
   /* Custom Font Families */
   --font-sans: 'Inter', sans-serif;
   --font-serif: 'Georgia', 'Cambria', 'Times New Roman', 'Times', serif;
-  --font-arabic: 'Amiri', 'Kitab', 'Traditional Arabic', 'Arial', sans-serif;
+  /* Amiri first, then the Naskh fonts that ship with Android and many
+     Linux systems, so Arabic still renders in a proper Naskh face when
+     the Google Fonts request fails. No extra webfont is loaded. */
+  --font-arabic: 'Amiri', 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Traditional Arabic', 'Arial', sans-serif;
   
   /* Custom Animations */
   --ease-out: cubic-bezier(0, 0, 0.2, 1);

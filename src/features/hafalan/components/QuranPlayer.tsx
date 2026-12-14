@@ -17,6 +17,11 @@ interface QuranPlayerProps {
   onSpeedChange?: (speed: number) => void;
   audioRepeat?: RepeatOption;
   onRepeatChange?: (repeat: RepeatOption) => void;
+  /** Session text aids, toggled from the same settings sheet. */
+  showTranslation?: boolean;
+  onToggleTranslation?: () => void;
+  showTransliteration?: boolean;
+  onToggleTransliteration?: () => void;
   /** Grading buttons rendered at the end of the same slim row. */
   trailing?: React.ReactNode;
   /** Reports play/pause so the session can label the active ayat honestly.
@@ -43,8 +48,9 @@ const iconButton =
 
 /**
  * Slim player bar. It lives inside the session bottom dock, so it is one
- * row: prev, play/pause, next, play state, settings, grading. Repeat,
- * speed, and qari sit in a sheet that opens on demand instead of taking
+ * row: prev, play/pause, next, play state, settings, grading. Text
+ * aids, repeat, speed, and qari sit in a session settings sheet
+ * that opens on demand instead of taking
  * screen space all the time. The ayat is the content, this is a remote.
  */
 export const QuranPlayer: React.FC<QuranPlayerProps> = ({
@@ -59,6 +65,10 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
   onSpeedChange,
   audioRepeat,
   onRepeatChange,
+  showTranslation = false,
+  onToggleTranslation,
+  showTransliteration = false,
+  onToggleTransliteration,
   trailing,
   onPlayingChange,
 }) => {
@@ -264,7 +274,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         />
       </div>
 
-      <div className="flex flex-nowrap items-center gap-1 px-1.5 py-1.5 sm:px-2">
+      <div className="flex flex-nowrap items-center gap-0.5 px-1 py-1.5 sm:gap-1 sm:px-2">
         <button
           type="button"
           onClick={() => goToAyah(currentAyah - 1)}
@@ -328,39 +338,73 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          aria-label="Pengaturan player: ulangi, kecepatan, qari"
+          aria-label="Pengaturan sesi: terjemahan, transliterasi, ulangi, kecepatan, qari"
           aria-haspopup="dialog"
-          className={`${iconButton} text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+          className={`${iconButton} ${trailing ? "" : "ml-auto"} text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
         >
           <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
             <FaCog />
           </span>
         </button>
 
-        {trailing}
+        {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
       </div>
 
       {settingsOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Pengaturan player">
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Pengaturan sesi">
           <button
             type="button"
-            aria-label="Tutup pengaturan player"
+            aria-label="Tutup pengaturan sesi"
             onClick={() => setSettingsOpen(false)}
             className="absolute inset-0 bg-slate-950/50"
           />
           <div className="relative w-full max-w-md max-h-[75dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Player</h2>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Pengaturan sesi</h2>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                aria-label="Tutup pengaturan player"
+                aria-label="Tutup pengaturan sesi"
                 className={`${iconButton} text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
               >
                 <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
                   <FaTimes />
                 </span>
               </button>
+            </div>
+
+            <div className="mt-3">
+              <span className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                Teks bantuan
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={showTranslation}
+                  aria-label={`Terjemahan ${showTranslation ? "tampil" : "sembunyi"}`}
+                  onClick={onToggleTranslation}
+                  className={`min-h-11 px-2 rounded-lg border text-sm font-semibold ${
+                    showTranslation
+                      ? "bg-teal-700 border-teal-700 text-white"
+                      : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  } ${focusRing}`}
+                >
+                  Terjemahan
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showTransliteration}
+                  aria-label={`Transliterasi ${showTransliteration ? "tampil" : "sembunyi"}`}
+                  onClick={onToggleTransliteration}
+                  className={`min-h-11 px-2 rounded-lg border text-sm font-semibold ${
+                    showTransliteration
+                      ? "bg-teal-700 border-teal-700 text-white"
+                      : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  } ${focusRing}`}
+                >
+                  Transliterasi
+                </button>
+              </div>
             </div>
 
             <div className="mt-3">
@@ -390,7 +434,9 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            {/* Stacked on mobile so long qari names stay readable in
+                full instead of truncating inside a half-width select. */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor={speedSelectId} className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                   Kecepatan
@@ -426,14 +472,6 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
                 </select>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(false)}
-              className={`mt-4 min-h-11 w-full rounded-lg bg-teal-700 text-white text-sm font-bold hover:bg-teal-800 ${focusRing}`}
-            >
-              Selesai
-            </button>
           </div>
         </div>,
         document.body,

@@ -29,7 +29,6 @@ interface ReviewSessionProps {
     },
   ) => void;
   profile?: HafalanProfile | null;
-  remainingQuota?: number;
   onUpdateProfileFields?: (fields: Partial<HafalanProfile>) => void;
   initialAyah?: number;
   initialShowPlayer?: boolean;
@@ -86,7 +85,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   onCompletePractice,
   onSubmitReview,
   profile,
-  remainingQuota,
   onUpdateProfileFields,
   initialAyah,
   initialShowPlayer,
@@ -343,28 +341,33 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   const hasTransliteration = quranText.some((verse) => Boolean(verse.transliteration));
   const dataReady = !isLoadingText && !error && quranText.length > 0;
 
-  const exitButton = () => (
+  // One way out per session, and it lives in the bottom dock where the
+  // session ends: practice ends with Selesai latihan, murajaah ends by
+  // grading or by this quiet Keluar in the dock summary row. The top
+  // bar carries no exit. Only loading and error states, which have no
+  // dock, show Keluar in the top bar so the user is never trapped.
+  const exitButton = (label = "Keluar") => (
     <button
       type="button"
       onClick={() => {
         audioService.playClick();
         onExit();
       }}
-      aria-label="Keluar dari sesi hafalan"
-      className={`min-h-11 whitespace-nowrap px-2.5 sm:px-4 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 text-[13px] sm:text-sm font-semibold ${focusRing}`}
-
+      aria-label="Keluar dari sesi hafalan tanpa menilai"
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] sm:text-sm font-semibold text-slate-600 dark:text-slate-300 underline decoration-slate-300 dark:decoration-slate-600 underline-offset-4 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
     >
-      Keluar
+      {label}
     </button>
   );
 
-  // One slim row, shared by the player dock and the plain dock. Only
-  // rendered once verses are ready, so loading and error states never
-  // show controls that cannot be used. These two buttons are the only
-  // ones that submit and set the schedule; per-ayah marks are notes.
-  // With the player open the row is tight, so labels stay short; the
-  // consequence is spelled out in the line under the display chips and
-  // in the aria-labels either way.
+  // Only rendered once verses are ready, so loading and error states
+  // never show controls that cannot be used. These two buttons are
+  // the only ones that submit and set the schedule; per-ayah marks
+  // are notes. Grading is the main decision of the session, so it
+  // always gets its own full-width row in the dock, above the player
+  // controls, never squeezed into the space beside them, so the
+  // full words Lupa and Lancar always fit with room to spare. The
+  // consequence of each is spelled out in the aria-labels.
   const gradingButtons = isPractice ? (
     <button
       type="button"
@@ -378,22 +381,22 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {showPlayer ? "Selesai" : "Selesai latihan"}
     </button>
   ) : (
-    <div className={`grid grid-cols-2 gap-1.5 ${showPlayer ? "shrink-0" : "w-full"}`}>
+    <div className="grid w-full grid-cols-2 gap-2">
       <button
         type="button"
         onClick={() => submitReview("fail")}
         aria-label="Hasil potongan Lupa, ulangi besok, sesi selesai"
-        className={`min-h-11 px-2.5 sm:px-3.5 rounded-lg border-2 border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-sm whitespace-nowrap ${focusRing}`}
+        className={`min-h-12 px-3 rounded-lg border-2 border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-base whitespace-nowrap ${focusRing}`}
       >
-        {showPlayer ? "Lupa" : "Lupa, ulangi besok"}
+        Lupa
       </button>
       <button
         type="button"
         onClick={() => submitReview("success")}
         aria-label="Hasil potongan Lancar, jadwal murajaah menjauh, sesi selesai"
-        className={`min-h-11 px-2.5 sm:px-3.5 rounded-lg bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-sm whitespace-nowrap ${focusRing}`}
+        className={`min-h-12 px-3 rounded-lg bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99] transition motion-reduce:transition-none font-bold text-base whitespace-nowrap ${focusRing}`}
       >
-        {showPlayer ? "Lancar" : "Lancar, jadwal menjauh"}
+        Lancar
       </button>
     </div>
   );
@@ -406,13 +409,13 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {/*
         Slim session bar, one row. The main header is fixed and about 57px
         tall on mobile, 65px on desktop, plus the safe area. This bar
-        sticks just below it: Keluar, surah and range, ayah indicator,
-        Bantu Saya. Nothing else. The player lives in the bottom dock.
+        sticks just below it: surah and range, ayah indicator,
+        Bantu. No exit here, the dock below ends the session. The player lives in the bottom dock.
       */}
       <div className="sticky top-[calc(57px+env(safe-area-inset-top)+0.375rem)] md:top-[calc(65px+env(safe-area-inset-top)+0.5rem)] z-30 flex flex-nowrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm px-1.5 py-0.5 sm:px-2">
-        {exitButton()}
+        {!dataReady && exitButton()}
         <h1 className="min-w-0 flex-1 truncate px-1 text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-          {isPractice ? "Latihan · " : ""}{item.surahName}
+          {isPractice && <span className="hidden sm:inline">Latihan · </span>}{item.surahName}
           <span className="font-semibold text-slate-500 dark:text-slate-400">
             {" "}{item.startAyah}-{item.endAyah}
           </span>
@@ -433,36 +436,36 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
           }}
           className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg border flex items-center justify-center gap-1 text-[13px] sm:text-sm font-semibold ${showPlayer ? "w-11 px-0" : "px-2 sm:px-3"} ${
             showPlayer
-              ? "bg-amber-200 dark:bg-amber-900/50 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100"
+              ? "border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
               : "bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/50"
           } ${focusRing}`}
         >
           <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true">
             {showPlayer ? <FaTimes /> : <FaHandPaper />}
           </span>
-          {!showPlayer && <span>Bantu Saya</span>}
+          {!showPlayer && <span>Bantu</span>}
         </button>
         )}
       </div>
 
       {/*
-        Display chips, in normal flow so they scroll away. One row that
-        scrolls sideways on narrow screens instead of wrapping into a
-        tall control card. The ayat is the content. Hidden until verses
+        Display chips, four text modes in one row, normal flow so
+        they scroll away. Translation and transliteration toggles
+        live in the session settings sheet behind Bantu and the gear.
+        The ayat is the content. Hidden until verses
         are ready: loading and error states show one instruction and
-        one action, with Keluar still in the bar above.
+        one action, with Keluar in the bar above until the dock appears.
       */}
       {dataReady && (
       <>
-      <div className="mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex flex-nowrap gap-1.5" role="group" aria-label="Tampilan teks ayat">
+      <div className="mt-2.5 grid grid-cols-4 gap-1.5" role="group" aria-label="Tampilan teks ayat">
           {HIDE_MODE_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={hideTextMode === option.value}
               onClick={() => handleHideModeChange(option.value)}
-              className={`min-h-11 shrink-0 px-3 rounded-full border text-[13px] font-semibold whitespace-nowrap ${
+              className={`min-h-11 min-w-0 px-1.5 sm:px-3 rounded-full border text-[13px] font-semibold whitespace-nowrap ${
                 hideTextMode === option.value
                   ? "bg-teal-700 border-teal-700 text-white"
                   : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -471,39 +474,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
               {option.label}
             </button>
           ))}
-        </div>
-        <span className="h-6 w-px shrink-0 bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
-        <button
-          type="button"
-          aria-pressed={showTranslation}
-          aria-label={`Terjemahan ${showTranslation ? "tampil" : "sembunyi"}`}
-          onClick={handleToggleTranslation}
-          className={`min-h-11 shrink-0 px-3 rounded-full border text-[13px] font-semibold whitespace-nowrap ${
-            showTranslation
-              ? "bg-teal-700 border-teal-700 text-white"
-              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
-          } ${focusRing}`}
-        >
-          Terjemahan
-        </button>
-        <button
-          type="button"
-          aria-pressed={showTransliteration}
-          aria-label={`Transliterasi ${showTransliteration ? "tampil" : "sembunyi"}`}
-          onClick={handleToggleTransliteration}
-          className={`min-h-11 shrink-0 px-3 rounded-full border text-[13px] font-semibold whitespace-nowrap ${
-            showTransliteration
-              ? "bg-teal-700 border-teal-700 text-white"
-              : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
-          } ${focusRing}`}
-        >
-          Transliterasi
-        </button>
-        {remainingQuota !== undefined && (
-          <span className="shrink-0 pl-1 text-[13px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
-            {remainingQuota > 0 ? `Sisa kuota ${remainingQuota}` : "Kuota terisi"}
-          </span>
-        )}
       </div>
       {dataReady && showTranslation && !hasTranslation && (
         <p className="mt-1 text-sm font-medium text-amber-900 dark:text-amber-200" role="status">
@@ -515,18 +485,18 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
           Transliterasi belum tersedia.
         </p>
       )}
-      <p className="mt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
-        {isPractice
-          ? "Latihan bebas tidak mengubah jadwal murajaah."
-          : "Catatan ayat opsional. Nilai potongan di bawah menentukan jadwal."}
-      </p>
+      {isPractice && (
+        <p className="mt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
+          Latihan bebas, jadwal tidak berubah.
+        </p>
+      )}
       </>
       )}
 
       {/* Ayah list. The page scrolls, there is no inner scroll trap.
           Bottom padding matches the dock height so the last ayat can
           always scroll fully clear of the sticky bottom dock. */}
-      <div className={`mt-3 ${dataReady ? "pb-28" : "pb-8"}`}>
+      <div className={`mt-3 ${!dataReady ? "pb-8" : !isPractice && showPlayer ? "pb-48" : "pb-32"}`}>
         {isLoadingText ? (
           <div className="flex flex-col items-center py-16" role="status">
             <div className="animate-spin motion-reduce:animate-none rounded-full h-10 w-10 border-4 border-teal-100 dark:border-teal-900 border-b-teal-700 dark:border-b-teal-300 mb-4" />
@@ -621,7 +591,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                       className={`w-full min-h-24 rounded-lg border border-dashed border-slate-400 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center ${focusRing}`}
                     >
                       <span className="block text-base font-semibold text-slate-700 dark:text-slate-200">
-                        Ayat {verse.number} · Ketuk untuk membuka
+                        Ketuk untuk membuka
                       </span>
                     </button>
                   ) : (
@@ -765,23 +735,31 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       </div>
 
       {/*
-        Bottom dock, the only bottom sticky element. One slim row for the
-        player when Bantu Saya is open, one slim row for grading, plus a
-        one-line per-ayah summary in graded sessions. No second stacked
-        panel, and the list padding above lets every ayat scroll clear
-        of it. Absent entirely while loading or on error.
+        Bottom dock, the only bottom sticky element. Grading is the
+        main decision, so in murajaah it gets a full-width row of its
+        own above the player controls, with only a short count and
+        the quiet Keluar above it. Practice keeps Selesai beside the
+        player, or full width without it. The list padding above
+        lets every ayat scroll clear of the dock. Absent entirely
+        while loading or on error.
       */}
       {dataReady && (
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 -mt-24 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-lg overflow-hidden">
+      <div className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 ${!isPractice && showPlayer ? "-mt-44" : "-mt-28"} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden`}>
         {!isPractice && (
-          <p className="px-3 pt-2 text-xs font-medium text-slate-700 dark:text-slate-200" role="status">
-            Per ayat {ratedValues.length}/{totalAyahs} dinilai · {successCount} Lancar · {failCount} Lupa
-            {majorityResult
-              ? ` · Mayoritas ${majorityResult === "success" ? "Lancar" : "Lupa"}`
-              : ratedValues.length > 0
-                ? " · Seri, pilih hasil potongan"
-                : ""}
-          </p>
+          <>
+          <div className="flex items-center gap-2 pl-3 pr-1.5">
+            <p className="min-w-0 flex-1 py-2 text-xs font-medium text-slate-700 dark:text-slate-200" role="status">
+              {ratedValues.length}/{totalAyahs} dinilai
+              {majorityResult
+                ? ` · Mayoritas ${majorityResult === "success" ? "Lancar" : "Lupa"}`
+                : ratedValues.length > 0
+                  ? " · Seri"
+                  : ""}
+            </p>
+            {exitButton()}
+          </div>
+          <div className="px-2.5 pb-2 sm:px-3">{gradingButtons}</div>
+          </>
         )}
         {showPlayer ? (
           <QuranPlayer
@@ -798,11 +776,15 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
             onSpeedChange={(speed) => onUpdateProfileFields?.({ audioSpeed: speed })}
             audioRepeat={profile?.audioRepeat}
             onRepeatChange={(repeat) => onUpdateProfileFields?.({ audioRepeat: repeat })}
-            trailing={gradingButtons}
+            showTranslation={showTranslation}
+            onToggleTranslation={handleToggleTranslation}
+            showTransliteration={showTransliteration}
+            onToggleTransliteration={handleToggleTransliteration}
+            trailing={isPractice ? gradingButtons : undefined}
           />
-        ) : (
+        ) : isPractice ? (
           <div className="px-2.5 py-1.5 sm:px-3">{gradingButtons}</div>
-        )}
+        ) : null}
       </div>
       )}
     </section>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useHafalan } from "./hooks/useHafalan.ts";
 import { audioService } from "../../services/audio.service.ts";
 import { UserSelection } from "./components/UserSelection.tsx";
@@ -7,7 +7,6 @@ import { Dashboard } from "./components/Dashboard.tsx";
 import { AddItem } from "./components/AddItem.tsx";
 import { ReviewSession } from "./components/ReviewSession.tsx";
 import { useToast } from "../../components/ui/Toast.tsx";
-import { getDailyLoad, getMaxAyatByLevel } from "./logic/hafalan.service.ts";
 import { BADGES } from "./constants.ts";
 import type {
   HafalanItem,
@@ -82,14 +81,6 @@ const HafalanTracker: React.FC = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
-
-  // Remaining daily quota in ayahs of load: the daily capacity for the
-  // profile level minus the load of items created today. Never negative.
-  const remainingQuota = useMemo(() => {
-    if (!state.profile) return 0;
-    const dailyCapacity = getMaxAyatByLevel(state.profile.skillLevel);
-    return Math.max(0, dailyCapacity - getDailyLoad(state.items));
-  }, [state.profile, state.items]);
 
   // Wrapper Handlers
   const handleCreateUser = (
@@ -202,7 +193,6 @@ const HafalanTracker: React.FC = () => {
           item={activeSessionItem}
           isPractice={isPracticeMode}
           profile={state.profile}
-          remainingQuota={remainingQuota}
           onUpdateProfileFields={actions.updateProfileFields}
           onExit={actions.exitSession}
           onCompletePractice={actions.finishPractice}

@@ -117,24 +117,25 @@ const StatsHeader: React.FC<{
               <h1 title={`Ahlan, ${profile.name}!`} className="truncate text-2xl md:text-3xl font-bold tracking-tight">Ahlan, {profile.name}!</h1>
               <p className="hidden sm:block text-teal-50 text-sm mt-1 font-medium text-balance">"{getMotivationalQuote()}"</p>
             </div>
-            <div className="flex flex-wrap gap-2 shrink-0">
+            <div className="flex flex-nowrap gap-1.5 sm:gap-2 shrink-0">
               <button
                 onClick={onSwitchProfile}
                 aria-label="Ganti profil, buka pilihan profil"
-                className="min-h-11 px-4 inline-flex items-center gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="min-h-11 px-3 sm:px-4 inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <FaUser aria-hidden="true" /> Ganti Profil
+                <FaUser aria-hidden="true" className="shrink-0" /> Profil
               </button>
               <button
                 onClick={onOpenTutorial}
-                className="min-h-11 px-4 inline-flex items-center gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="min-h-11 px-3 sm:px-4 inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <FaBookOpen aria-hidden="true" /> Tutorial
+                <FaBookOpen aria-hidden="true" className="shrink-0" /> Tutorial
               </button>
               <button
                 onClick={onSettings}
-                className="min-h-11 min-w-11 inline-flex items-center justify-center bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                aria-label="Pengaturan profil"
+                className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center bg-teal-800 hover:bg-teal-700 border border-teal-700 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                aria-label="Pengaturan profil hafalan"
+                title="Pengaturan profil hafalan"
               >
                 <FaCog aria-hidden="true" />
               </button>

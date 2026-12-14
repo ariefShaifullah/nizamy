@@ -117,12 +117,10 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   }, [showPlayer, onPlayerVisibilityChange]);
   const [manualJumpAyah, setManualJumpAyah] = useState<number | null>(null);
 
+  // Default Blur in every session mode, practice included. A Profil that
+  // explicitly saved another mode keeps that choice.
   const [hideTextMode, setHideTextMode] = useState<HideTextMode>(() =>
-    isPractice
-      ? "full"
-      : isHideTextMode(profile?.hideTextMode)
-        ? profile.hideTextMode
-        : "blur",
+    isHideTextMode(profile?.hideTextMode) ? profile.hideTextMode : "blur",
   );
   const [showTranslation, setShowTranslation] = useState<boolean>(
     () => profile?.showTranslation ?? false,
@@ -152,12 +150,12 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   useEffect(() => {
     if (!profile || prefsHydratedRef.current) return;
     prefsHydratedRef.current = true;
-    if (!isPractice && isHideTextMode(profile.hideTextMode)) {
+    if (isHideTextMode(profile.hideTextMode)) {
       setHideTextMode(profile.hideTextMode);
     }
     setShowTranslation(profile.showTranslation ?? false);
     setShowTransliteration(profile.showTransliteration ?? false);
-  }, [profile, isPractice]);
+  }, [profile]);
 
   // A new potongan starts clean. Preferences stay as the Profil saved them.
   const prevItemIdRef = useRef(item.id);
@@ -170,7 +168,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     setCurrentAyah(item.startAyah);
     setActiveAudioAyah(0);
     setShowPlayer(isPractice);
-    if (isPractice) setHideTextMode("full");
     window.scrollTo({ top: 0 });
   }, [item.id, item.startAyah, isPractice]);
 

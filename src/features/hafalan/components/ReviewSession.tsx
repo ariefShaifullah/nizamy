@@ -24,7 +24,6 @@ interface ReviewSessionProps {
   onSubmitReview: (
     result: "success" | "fail",
     detail?: {
-      ayahResults?: Record<number, "success" | "fail">;
       revealedAyahs?: number[];
     },
   ) => void;
@@ -130,7 +129,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   );
   const [revealedDisplay, setRevealedDisplay] = useState<Set<number>>(new Set());
   const [revealedRecord, setRevealedRecord] = useState<Set<number>>(new Set());
-  const [ayahResults, setAyahResults] = useState<Record<number, AyahResult>>({});
 
   const prefsHydratedRef = useRef(Boolean(profile));
   const pendingFullRevealRef = useRef(false);
@@ -164,7 +162,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     prevItemIdRef.current = item.id;
     setRevealedDisplay(new Set());
     setRevealedRecord(new Set());
-    setAyahResults({});
     setCurrentAyah(item.startAyah);
     setActiveAudioAyah(0);
     setShowPlayer(isPractice);
@@ -303,31 +300,10 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     onUpdateProfileFields?.({ showTransliteration: next });
   };
 
-  const handleRateAyah = (ayahNumber: number, result: AyahResult) => {
-    setCurrentAyah(ayahNumber);
-    setAyahResults((prev) =>
-      prev[ayahNumber] === result
-        ? (() => {
-            const next = { ...prev };
-            delete next[ayahNumber];
-            return next;
-          })()
-        : { ...prev, [ayahNumber]: result },
-    );
-  };
-
-  const ratedValues = Object.values(ayahResults);
-  const successCount = ratedValues.filter((value) => value === "success").length;
-  const failCount = ratedValues.filter((value) => value === "fail").length;
-  const majorityResult: AyahResult | null =
-    successCount === failCount ? null : successCount > failCount ? "success" : "fail";
-
   const submitReview = (result: AyahResult) => {
     const detail: {
-      ayahResults?: Record<number, AyahResult>;
       revealedAyahs?: number[];
     } = {};
-    if (ratedValues.length > 0) detail.ayahResults = { ...ayahResults };
     if (revealedRecord.size > 0) {
       detail.revealedAyahs = [...revealedRecord].sort((a, b) => a - b);
     }
@@ -359,8 +335,8 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
 
   // Only rendered once verses are ready, so loading and error states
   // never show controls that cannot be used. These two buttons are
-  // the only ones that submit and set the schedule; per-ayah marks
-  // are notes. Grading is the main decision of the session, so it
+  // the only grading in the session and they set the schedule.
+  // Grading is the main decision of the session, so it
   // always gets its own full-width row in the dock, above the player
   // controls, never squeezed into the space beside them, so the
   // full words Lupa and Lancar always fit with room to spare. The
@@ -537,7 +513,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
               const isRevealed = revealedDisplay.has(verse.number);
               const wasOpened = revealedRecord.has(verse.number);
               const textHidden = hideTextMode !== "full" && !isRevealed;
-              const rating = ayahResults[verse.number];
               const displayText = stripAyahEndMarker(verse.text);
               // Aids that are switched on but must wait until this ayat
               // is opened, so blur, first-letter, and hidden modes do
@@ -682,48 +657,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                     )}
                   </div>
 
-                  {!isPractice && (
-                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-slate-200 dark:border-slate-700 pt-3">
-                      <span
-                        id={`rate-ayah-${verse.number}-label`}
-                        className="text-[13px] font-semibold text-slate-600 dark:text-slate-300"
-                      >
-                        Catatan ayat {verse.number}:
-                      </span>
-                      <div
-                        className="flex gap-1.5"
-                        role="group"
-                        aria-labelledby={`rate-ayah-${verse.number}-label`}
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={rating === "fail"}
-                          aria-label={`Catat ayat ${verse.number} sebagai Lupa`}
-                          onClick={() => handleRateAyah(verse.number, "fail")}
-                          className={`min-h-11 px-3.5 rounded-lg border text-sm font-semibold ${
-                            rating === "fail"
-                              ? "bg-red-700 border-red-700 text-white"
-                              : "bg-white dark:bg-slate-800 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40"
-                          } ${focusRing}`}
-                        >
-                          {rating === "fail" ? "✓ " : ""}Lupa
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={rating === "success"}
-                          aria-label={`Catat ayat ${verse.number} sebagai Lancar`}
-                          onClick={() => handleRateAyah(verse.number, "success")}
-                          className={`min-h-11 px-3.5 rounded-lg border text-sm font-semibold ${
-                            rating === "success"
-                              ? "bg-teal-700 border-teal-700 text-white"
-                              : "bg-white dark:bg-slate-800 border-teal-600 dark:border-teal-500 text-teal-800 dark:text-teal-200 hover:bg-teal-50 dark:hover:bg-teal-900/30"
-                          } ${focusRing}`}
-                        >
-                          {rating === "success" ? "✓ " : ""}Lancar
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </article>
               );
             })}
@@ -734,8 +667,8 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {/*
         Bottom dock, the only bottom sticky element. Grading is the
         main decision, so in murajaah it gets a full-width row of its
-        own above the player controls, with only a short count and
-        the quiet Keluar above it. Practice keeps Selesai beside the
+        own above the player controls, with only the quiet Keluar
+        above it. Practice keeps Selesai beside the
         player, or full width without it. The list padding above
         lets every ayat scroll clear of the dock. Absent entirely
         while loading or on error.
@@ -744,15 +677,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       <div className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 ${!isPractice && showPlayer ? "-mt-44" : "-mt-28"} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden`}>
         {!isPractice && (
           <>
-          <div className="flex items-center gap-2 pl-3 pr-1.5">
-            <p className="min-w-0 flex-1 py-2 text-xs font-medium text-slate-700 dark:text-slate-200" role="status">
-              {ratedValues.length}/{totalAyahs} dinilai
-              {majorityResult
-                ? ` · Mayoritas ${majorityResult === "success" ? "Lancar" : "Lupa"}`
-                : ratedValues.length > 0
-                  ? " · Seri"
-                  : ""}
-            </p>
+          <div className="flex items-center justify-end pr-1.5">
             {exitButton()}
           </div>
           <div className="px-2.5 pb-2 sm:px-3">{gradingButtons}</div>

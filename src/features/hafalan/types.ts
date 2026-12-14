@@ -40,7 +40,6 @@ export interface HafalanItem {
   createdAt: string; // Tanggal lokal YYYY-MM-DD untuk kuota harian
   easeFactor: number; // Simplified multiplier
   errorCount: number;
-  ayahResults?: Record<number, "success" | "fail">;
   revealedAyahs?: number[];
 }
 
@@ -88,10 +87,9 @@ export interface ReviewResultSummary {
   badgesEarned: string[];
 }
 
-// Detail a review session may attach to its verdict: per-ayah results and
-// which ayahs were revealed before judging. All fields optional.
+// Detail a review session may attach to its verdict: which ayahs
+// were revealed before judging. All fields optional.
 export interface ReviewSubmissionDetail {
-  ayahResults?: Record<number, "success" | "fail">;
   revealedAyahs?: number[];
 }
 

@@ -273,12 +273,18 @@ export const loadUserData = async (userId: string): Promise<HafalanState | null>
   // benar tidak berubah, jadi jadwal lama tidak bergeser.
   return {
     ...data,
-    items: (data.items || []).map((item) => ({
-      ...item,
-      nextReviewDate: normalizeLocalDateOnly(item.nextReviewDate) || item.nextReviewDate,
-      createdAt: normalizeLocalDateOnly(item.createdAt) || item.createdAt,
-      lastReviewedDate: normalizeLocalDateOnly(item.lastReviewedDate),
-    })),
+    // Per-ayah grading was removed; drop its legacy field from old
+    // saved data so it is ignored and never written back.
+    items: (data.items || []).map((rawItem) => {
+      const { ayahResults: _legacyAyahResults, ...item } =
+        rawItem as HafalanItem & { ayahResults?: unknown };
+      return {
+        ...item,
+        nextReviewDate: normalizeLocalDateOnly(item.nextReviewDate) || item.nextReviewDate,
+        createdAt: normalizeLocalDateOnly(item.createdAt) || item.createdAt,
+        lastReviewedDate: normalizeLocalDateOnly(item.lastReviewedDate),
+      };
+    }),
     gamification: {
       ...data.gamification,
       lastReviewDate: normalizeLocalDateOnly(data.gamification?.lastReviewDate),
@@ -657,7 +663,6 @@ export const processItemReview = (
 
   const today = getLocalYYYYMMDD();
   updatedItem.lastReviewedDate = today;
-  if (detail?.ayahResults) updatedItem.ayahResults = detail.ayahResults;
   if (detail?.revealedAyahs) updatedItem.revealedAyahs = detail.revealedAyahs;
 
   const weight = getItemWeight(item.surahNo, item.startAyah, item.endAyah);
@@ -840,14 +845,6 @@ export const updateHafalanItemRange = (
   if (overlaps) return null;
 
   const updatedItem: HafalanItem = { ...item, startAyah: start, endAyah: end };
-  if (updatedItem.ayahResults) {
-    updatedItem.ayahResults = Object.fromEntries(
-      Object.entries(updatedItem.ayahResults).filter(([ayah]) => {
-        const n = Number(ayah);
-        return n >= start && n <= end;
-      })
-    ) as Record<number, "success" | "fail">;
-  }
   if (updatedItem.revealedAyahs) {
     updatedItem.revealedAyahs = updatedItem.revealedAyahs.filter(
       (ayah) => ayah >= start && ayah <= end

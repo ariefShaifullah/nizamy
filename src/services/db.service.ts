@@ -25,12 +25,17 @@ const MIGRATION_FLAG_KEY = 'nizamy_migration_v2_complete';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
-const openDatabase = (): Promise<IDBDatabase> => {
-    if (dbPromise) return dbPromise;
+const openDatabase = (version?: number): Promise<IDBDatabase> => {
+    if (dbPromise && version === undefined) return dbPromise;
     dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME);
+        const request =
+            version === undefined
+                ? indexedDB.open(DB_NAME)
+                : indexedDB.open(DB_NAME, version);
         request.onupgradeneeded = () => {
-            request.result.createObjectStore(STORE_NAME);
+            if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+                request.result.createObjectStore(STORE_NAME);
+            }
         };
         request.onblocked = () => {
             // Another tab or window holds the database. Reject instead
@@ -49,6 +54,21 @@ const openDatabase = (): Promise<IDBDatabase> => {
         };
         request.onsuccess = () => {
             const db = request.result;
+            // A database can exist without its object store, for
+            // example when an earlier open was interrupted after
+            // creating the database but before the upgrade finished.
+            // Opening without a version never repairs that, and every
+            // transaction then throws "object stores was not found".
+            // Close and reopen one version higher so the upgrade
+            // handler creates the missing store. Existing stores and
+            // their data are untouched.
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                const nextVersion = db.version + 1;
+                db.close();
+                dbPromise = null;
+                openDatabase(nextVersion).then(resolve, reject);
+                return;
+            }
             // If another tab needs a version change or deletion, close
             // promptly instead of blocking it, and reopen on demand.
             db.onversionchange = () => {

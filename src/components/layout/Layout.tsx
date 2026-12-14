@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 // @ts-ignore
 import { useLocation, Link } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext.tsx';
@@ -6,6 +6,10 @@ import { GlobalSettings } from '../../features/settings/components/GlobalSetting
 import { LegalModal, type LegalType } from '../../features/settings/components/LegalModal.tsx';
 import { VoiceAssistant } from '../ui/VoiceAssistant.tsx';
 import { useNizamyVoice } from '../../hooks/useNizamyVoice.ts';
+import {
+    getHeaderBackOverride,
+    subscribeHeaderBackOverride,
+} from './headerBack.ts';
 import { FaSun, FaMoon, FaCog, FaArrowLeft, FaShieldAlt, FaFileContract, FaMicrophone, FaMicrophoneSlash } from 'react-icons/fa';
 
 export const Header: React.FC = () => {
@@ -38,6 +42,17 @@ export const Header: React.FC = () => {
 
     const location = useLocation();
     const isHome = location.pathname === '/';
+    const registeredBackOverride = useSyncExternalStore(
+        subscribeHeaderBackOverride,
+        getHeaderBackOverride,
+        getHeaderBackOverride,
+    );
+    // A hafalan session registers its dashboard as the one level up.
+    // The route guard keeps this override from ever changing the
+    // header on another page, even during an unmount race.
+    const backOverride = location.pathname.startsWith('/hafalan')
+        ? registeredBackOverride
+        : null;
 
     // Satu warna teal untuk semua halaman, sesuai DESIGN.md.
     const titleColor = 'text-teal-600 dark:text-teal-400';
@@ -91,7 +106,15 @@ export const Header: React.FC = () => {
         <>
             <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg fixed top-0 left-0 right-0 z-header border-b border-slate-200 dark:border-slate-800 transition-colors duration-200 pt-[env(safe-area-inset-top)]">
                 <div className="container mx-auto px-4 py-2.5 md:py-3 flex justify-between items-center">
-                    <Link to="/" aria-label="NIZAMY, kembali ke Beranda" className="flex items-center space-x-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11 rounded-xl">
+                    <Link
+                        to={backOverride ? '/hafalan' : '/'}
+                        aria-label={backOverride ? backOverride.label : 'NIZAMY, kembali ke Beranda'}
+                        onClick={backOverride ? (event) => {
+                            event.preventDefault();
+                            backOverride.onBack();
+                        } : undefined}
+                        className="flex items-center space-x-2.5 hover:opacity-80 transition-opacity min-w-0 min-h-11 rounded-xl"
+                    >
                         <div className="md:hidden shrink-0">
                             {isHome ? (
                                 <div

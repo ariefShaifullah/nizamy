@@ -4,6 +4,7 @@ import { audioService } from "../../../services/audio.service.ts";
 import { fetchQuranVerses } from "../logic/hafalan.service.ts";
 import { QuranPlayer } from "./QuranPlayer.tsx";
 import { useWakeLock } from "../../../hooks/useWakeLock.ts";
+import { registerHeaderBackOverride } from "../../../components/layout/headerBack.ts";
 import { FaHandPaper, FaTimes } from "react-icons/fa";
 
 type HideTextMode = "full" | "blur" | "first-letter" | "hidden";
@@ -211,6 +212,23 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     };
   }, [requestLock, releaseLock]);
 
+  // The main header back arrow is the session's one way up: from a
+  // murajaah or practice session it returns to the hafalan dashboard,
+  // including loading and error states. Cleanup runs on every session
+  // end and unmount, so the dashboard and other pages keep the normal
+  // back-to-home behavior.
+  useEffect(
+    () =>
+      registerHeaderBackOverride({
+        label: "Kembali ke dashboard hafalan",
+        onBack: () => {
+          audioService.playClick();
+          onExit();
+        },
+      }),
+    [onExit],
+  );
+
   // Escape is a backup exit that works from anywhere in the session.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -272,6 +290,14 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
     });
   };
 
+  // Tap the ayat text to peek, tap again to hide it back into the
+  // active test mode. revealedRecord is untouched when hiding, so an
+  // ayat that was opened stays honestly recorded as opened.
+  const toggleAyah = (ayahNumber: number) => {
+    if (revealedDisplay.has(ayahNumber)) hideAyahAgain(ayahNumber);
+    else revealAyah(ayahNumber);
+  };
+
   const handleHideModeChange = (mode: HideTextMode) => {
     // Switching to full text in Mode Hafalan opens every ayat at once, so
     // the record says so honestly instead of pretending nothing was seen.
@@ -313,25 +339,6 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
   const hasTranslation = quranText.some((verse) => Boolean(verse.translation));
   const hasTransliteration = quranText.some((verse) => Boolean(verse.transliteration));
   const dataReady = !isLoadingText && !error && quranText.length > 0;
-
-  // One way out per session, and it lives in the bottom dock where the
-  // session ends: practice ends with Selesai latihan, murajaah ends by
-  // grading or by this quiet Keluar in the dock summary row. The top
-  // bar carries no exit. Only loading and error states, which have no
-  // dock, show Keluar in the top bar so the user is never trapped.
-  const exitButton = (label = "Keluar") => (
-    <button
-      type="button"
-      onClick={() => {
-        audioService.playClick();
-        onExit();
-      }}
-      aria-label="Keluar dari sesi hafalan tanpa menilai"
-      className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] sm:text-sm font-semibold text-slate-600 dark:text-slate-300 underline decoration-slate-300 dark:decoration-slate-600 underline-offset-4 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
-    >
-      {label}
-    </button>
-  );
 
   // Only rendered once verses are ready, so loading and error states
   // never show controls that cannot be used. These two buttons are
@@ -382,19 +389,20 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {/*
         Slim session bar, one row. The main header is fixed and about 57px
         tall on mobile, 65px on desktop, plus the safe area. This bar
-        sticks just below it: surah and range, ayah indicator,
-        Bantu. No exit here, the dock below ends the session. The player lives in the bottom dock.
+        sticks just below it: surah and range, ayah indicator, Bantu
+        or X on the right. Leaving is the main header back arrow,
+        which returns one level up to the hafalan dashboard. The
+        player lives in the bottom dock.
       */}
-      <div className="sticky top-[calc(57px+env(safe-area-inset-top)+0.375rem)] md:top-[calc(65px+env(safe-area-inset-top)+0.5rem)] z-30 flex flex-nowrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm px-1.5 py-0.5 sm:px-2">
-        {!dataReady && exitButton()}
-        <h1 className="min-w-0 flex-1 truncate px-1 text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+      <div className="sticky top-[calc(57px+env(safe-area-inset-top)+0.375rem)] md:top-[calc(65px+env(safe-area-inset-top)+0.5rem)] z-30 flex flex-nowrap items-center gap-0.5 sm:gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur shadow-sm px-1 py-0.5 sm:px-2">
+        <h1 className="min-w-0 flex-1 truncate px-0.5 sm:px-1 text-[15px] sm:text-lg font-bold text-slate-900 dark:text-white">
           {isPractice && <span className="hidden sm:inline">Latihan · </span>}{item.surahName}
           <span className="font-semibold text-slate-500 dark:text-slate-400">
             {" "}{item.startAyah}-{item.endAyah}
           </span>
         </h1>
         {dataReady && (
-          <span className="shrink-0 text-sm font-bold text-teal-800 dark:text-teal-300 whitespace-nowrap" role="status" aria-label={`Ayat ${position} dari ${totalAyahs}`}>
+          <span className="shrink-0 text-[13px] sm:text-sm font-bold text-teal-800 dark:text-teal-300 whitespace-nowrap" role="status" aria-label={`Ayat ${position} dari ${totalAyahs}`}>
             {position}/{totalAyahs}
           </span>
         )}
@@ -427,7 +435,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
         live in the session settings sheet behind Bantu and the gear.
         The ayat is the content. Hidden until verses
         are ready: loading and error states show one instruction and
-        one action, with Keluar in the bar above until the dock appears.
+        one action, with the header back arrow as the way out.
       */}
       {dataReady && (
       <>
@@ -469,7 +477,7 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {/* Ayah list. The page scrolls, there is no inner scroll trap.
           Bottom padding matches the dock height so the last ayat can
           always scroll fully clear of the sticky bottom dock. */}
-      <div className={`mt-3 ${!dataReady ? "pb-8" : !isPractice && showPlayer ? "pb-48" : "pb-32"}`}>
+      <div className={`mt-3 ${!dataReady ? "pb-8" : !isPractice && showPlayer ? "pb-[148px]" : !isPractice ? "pb-[90px]" : "pb-32"}`}>
         {isLoadingText ? (
           <div className="flex flex-col items-center py-16" role="status">
             <div className="animate-spin motion-reduce:animate-none rounded-full h-10 w-10 border-4 border-teal-100 dark:border-teal-900 border-b-teal-700 dark:border-b-teal-300 mb-4" />
@@ -560,6 +568,8 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                       type="button"
                       onClick={() => revealAyah(verse.number)}
                       aria-label={`Buka teks ayat ${verse.number}`}
+                      aria-pressed={false}
+                      title="Ketuk untuk membuka"
                       className={`w-full min-h-24 rounded-lg border border-dashed border-slate-400 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center ${focusRing}`}
                     >
                       <span className="block text-base font-semibold text-slate-700 dark:text-slate-200">
@@ -573,14 +583,29 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                         lang="ar"
                         aria-hidden={textHidden || undefined}
                         onClick={() => {
-                          if (textHidden) revealAyah(verse.number);
+                          // In a test mode the text toggles open and
+                          // closed; playing stays on the Putar ayat
+                          // button and the dock. In full mode a tap
+                          // still plays when the player is open.
+                          if (hideTextMode !== "full") toggleAyah(verse.number);
                           else if (showPlayer) handlePlayAyah(verse.number);
                         }}
+                        title={
+                          hideTextMode !== "full"
+                            ? textHidden
+                              ? "Ketuk untuk membuka"
+                              : "Ketuk untuk menyembunyikan"
+                            : undefined
+                        }
                         className={`font-arabic text-[2rem] sm:text-4xl md:text-5xl leading-[1.95] sm:leading-[2.1] md:leading-[2.2] text-center text-slate-900 dark:text-amber-50 ${
                           textHidden && hideTextMode === "blur"
-                            ? "blur-md select-none cursor-pointer"
+                            ? "blur-md select-none"
                             : ""
-                        } ${!textHidden && showPlayer ? "cursor-pointer" : ""}`}
+                        } ${
+                          hideTextMode !== "full" || showPlayer
+                            ? "cursor-pointer"
+                            : ""
+                        }`}
                       >
                         {textHidden && hideTextMode === "first-letter"
                           ? firstLettersOnly(displayText)
@@ -599,6 +624,8 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                           type="button"
                           onClick={() => revealAyah(verse.number)}
                           aria-label={`Buka teks ayat ${verse.number}`}
+                          aria-pressed={false}
+                          title="Ketuk untuk membuka"
                           className={`absolute inset-0 w-full rounded-lg ${focusRing}`}
                         >
                           <span className="sr-only">Buka teks ayat {verse.number}</span>
@@ -631,6 +658,9 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                       <button
                         type="button"
                         onClick={() => revealAyah(verse.number)}
+                        aria-label={`Buka teks ayat ${verse.number}`}
+                        aria-pressed={false}
+                        title="Ketuk untuk membuka"
                         className={`min-h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
                       >
                         Buka
@@ -640,6 +670,9 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
                       <button
                         type="button"
                         onClick={() => hideAyahAgain(verse.number)}
+                        aria-label={`Sembunyikan teks ayat ${verse.number}`}
+                        aria-pressed={true}
+                        title="Ketuk untuk menyembunyikan"
                         className={`min-h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
                       >
                         Sembunyikan
@@ -667,21 +700,15 @@ export const ReviewSession: React.FC<ReviewSessionProps> = ({
       {/*
         Bottom dock, the only bottom sticky element. Grading is the
         main decision, so in murajaah it gets a full-width row of its
-        own above the player controls, with only the quiet Keluar
-        above it. Practice keeps Selesai beside the
-        player, or full width without it. The list padding above
-        lets every ayat scroll clear of the dock. Absent entirely
-        while loading or on error.
+        own above the player controls, and nothing else. Practice keeps
+        Selesai beside the player, or full width without it. The list
+        padding above lets every ayat scroll clear of the dock.
+        Absent entirely while loading or on error.
       */}
       {dataReady && (
-      <div className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 ${!isPractice && showPlayer ? "-mt-44" : "-mt-28"} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden`}>
+      <div className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 ${!isPractice && showPlayer ? "-mt-[132px]" : !isPractice ? "-mt-[74px]" : "-mt-28"} rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg overflow-hidden`}>
         {!isPractice && (
-          <>
-          <div className="flex items-center justify-end pr-1.5">
-            {exitButton()}
-          </div>
-          <div className="px-2.5 pb-2 sm:px-3">{gradingButtons}</div>
-          </>
+          <div className="px-2.5 py-2 sm:px-3">{gradingButtons}</div>
         )}
         {showPlayer ? (
           <QuranPlayer

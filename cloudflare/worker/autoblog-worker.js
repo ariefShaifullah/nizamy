@@ -356,49 +356,101 @@ const FALLBACK_REFERENCES_DEFAULT = [
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const randomPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+const GEMINI_RETRY_DELAYS_MS = [5000, 15000, 30000];
+const GEMINI_LOCATION_ERROR_PATTERN = /user location is not supported/i;
+
+function isRetryableGeminiStatus(status, responseText = "") {
+  return (
+    status === 524 ||
+    status === 429 ||
+    (status >= 500 && status <= 599) ||
+    (status === 400 && GEMINI_LOCATION_ERROR_PATTERN.test(responseText))
+  );
+}
+
+function formatErrorPreview(text, maxLen = 500) {
+  if (!text) return "";
+  const compact = String(text).replace(/\s+/g, " ").trim();
+  return compact.length > maxLen ? `${compact.slice(0, maxLen)}...` : compact;
+}
+
 async function callGeminiAPI(env, prompt) {
-  const maxRetries = 3;
-  const retryDelaySeconds = 30;
-  let attempt = 0;
-  while (attempt < maxRetries) {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { response_mime_type: "application/json" },
-        }),
+  const maxRetries = GEMINI_RETRY_DELAYS_MS.length;
+  const totalAttempts = maxRetries + 1;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    let response;
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { response_mime_type: "application/json" },
+          }),
+        }
+      );
+    } catch (err) {
+      const errMessage = err instanceof Error ? err.message : String(err);
+      if (attempt < maxRetries) {
+        const delayMs = GEMINI_RETRY_DELAYS_MS[attempt];
+        console.warn(
+          `[nizamy-autoblog] Gemini API network error on attempt ${attempt + 1}/${totalAttempts}. Retrying ${attempt + 1}/${maxRetries} in ${delayMs / 1000}s. Error: ${errMessage}`
+        );
+        await sleep(delayMs);
+        continue;
       }
-    );
+      const message = `[nizamy-autoblog] Gemini API network error after ${totalAttempts} attempts (${maxRetries} retries exhausted): ${errMessage}`;
+      console.error(message);
+      throw new Error(message);
+    }
+
     if (response.status === 200) {
       const result = await response.json();
       const text =
         result?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
-      if (!text) return null;
+      if (!text) {
+        const message =
+          "[nizamy-autoblog] Gemini API returned HTTP 200 with empty content";
+        console.error(message);
+        throw new Error(message);
+      }
       try {
         return JSON.parse(text);
-      } catch {
-        return null;
+      } catch (parseErr) {
+        const parseMessage =
+          parseErr instanceof Error ? parseErr.message : String(parseErr);
+        const message = `[nizamy-autoblog] Gemini API returned invalid JSON: ${parseMessage}`;
+        console.error(message);
+        throw new Error(message);
       }
     }
-    if (response.status === 429) {
-      attempt++;
-      console.log(
-        `Rate limit (429). Menunggu ${retryDelaySeconds} detik (Attempt ${attempt}/${maxRetries})...`
+
+    const responseText = await response.text();
+    const preview = formatErrorPreview(responseText);
+    const retryable = isRetryableGeminiStatus(response.status, responseText);
+
+    if (retryable && attempt < maxRetries) {
+      const delayMs = GEMINI_RETRY_DELAYS_MS[attempt];
+      console.warn(
+        `[nizamy-autoblog] Gemini API retryable error (HTTP ${response.status}) on attempt ${attempt + 1}/${totalAttempts}. Retrying ${attempt + 1}/${maxRetries} in ${delayMs / 1000}s. Response: ${preview}`
       );
-      await sleep(retryDelaySeconds * 1000);
+      await sleep(delayMs);
       continue;
     }
-    console.log(`Gemini API Error (${response.status})`);
-    console.log(`Response: ${await response.text()}`);
-    return null;
+
+    const reason = retryable
+      ? `${maxRetries} retries exhausted`
+      : "non-retryable status";
+    const message = `[nizamy-autoblog] Gemini API failed (HTTP ${response.status}, ${reason}, attempt ${attempt + 1}/${totalAttempts}). Response: ${preview}`;
+    console.error(message);
+    throw new Error(message);
   }
-  return null;
 }
 
 async function getUnsplashImage(env, query) {
@@ -576,8 +628,8 @@ function jakartaDateSuffix() {
 
 async function generate(env, scrapedSource = null) {
   if (!env.GEMINI_API_KEY) {
-    console.log("GEMINI_API_KEY not set as Worker secret");
-    return { ok: false, reason: "missing-gemini-secret" };
+    console.error("[nizamy-autoblog] GEMINI_API_KEY not set as Worker secret");
+    throw new Error("GEMINI_API_KEY not set as Worker secret");
   }
   console.log(`NIZAMY Blog Generator — ${new Date().toISOString()}`);
 
@@ -672,8 +724,8 @@ INSTRUKSI WAJIB PENGGUNAAN KONTEN SCRAPING:
 
   const article = await callGeminiAPI(env, buildPrompt(topicData, scrapedInstruction));
   if (!article) {
-    console.log("Gemini generation failed");
-    return { ok: false, reason: "gemini-failed" };
+    console.error("[nizamy-autoblog] Gemini generation returned empty article");
+    throw new Error("Gemini generation returned empty article");
   }
   console.log(`Generated: ${article.title}`);
   console.log(`Focus keyphrase: ${article.focusKeyphrase}`);
@@ -929,7 +981,14 @@ Format output JSON:
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(generate(env));
+    try {
+      await generate(env);
+    } catch (err) {
+      console.error(
+        `[nizamy-autoblog] Scheduled cron failed (cron="${event.cron}"): ${err instanceof Error ? err.message : String(err)}`
+      );
+      throw err;
+    }
   },
   async fetch(request, env) {
     return new Response(

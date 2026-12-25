@@ -23,25 +23,26 @@ import { FAQ } from '../../components/ui/FAQ.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { HEDE_FAQ, FIQH_GLOSSARY } from './constants.ts';
 import { useToast } from '../../components/ui/Toast.tsx';
-import { useConfirm } from '../../components/ui/ConfirmContext.tsx';
 import { calculateRiskScore } from './logic/hede.service.ts';
 import { audioService } from '../../services/audio.service.ts';
 
 type WizardState = 'idle' | 'pre-wizard' | 'wizard' | 'analyzing';
 type ViewState = 'landing' | 'report';
 
+const EMPTY_HISTORY: HedeHistoryEntry[] = [];
+const EMPTY_COMPLETED_STEPS: string[] = [];
+
 const HedeApp: React.FC = () => {
     const { showToast } = useToast();
-    const { confirm } = useConfirm();
 
     // OPTIMIZED: Data Persistence using IndexedDB for heavy objects
     const [result, setResult] = useIndexedDB<HedeResult | null>('hede_last_result', null);
-    const [history, setHistory] = useIndexedDB<HedeHistoryEntry[]>('hede_history', []);
+    const [history, setHistory] = useIndexedDB<HedeHistoryEntry[]>('hede_history', EMPTY_HISTORY);
 
     // LIFTED STATE: Roadmap Progress
     // Shared between Report (for projection) and History (for trends)
     // Keep in LocalStorage as it's a simple array of strings and accessed synchronously by UI often
-    const [completedSteps, setCompletedSteps] = useLocalStorage<string[]>('hede_roadmap_progress', []);
+    const [completedSteps, setCompletedSteps] = useLocalStorage<string[]>('hede_roadmap_progress', EMPTY_COMPLETED_STEPS);
 
     // View State
     const [activeTab, setActiveTab] = useState<HedeTab>('diagnosa');

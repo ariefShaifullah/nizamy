@@ -68,14 +68,6 @@ const PAGE_META: Record<string, PageMeta> = {
     brandColorLight: TEAL_LIGHT,
     label: 'Jadwal Sholat',
   },
-  '/scanner': {
-    title: 'Cek Komposisi Bahan (Eksperimental) | NIZAMY',
-    description:
-      'Alat eksperimental untuk membaca teks komposisi kemasan. Bukan sertifikasi halal resmi; selalu rujuk logo halal dan situs resmi BPJPH.',
-    brandColorLight: TEAL_LIGHT,
-    label: 'Cek Komposisi',
-    noindex: true,
-  },
   '/blog': {
     title: 'Artikel Waris, Zakat & Keuangan Syariah | NIZAMY',
     description:

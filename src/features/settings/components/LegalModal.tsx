@@ -21,9 +21,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
         {isTerms ? <TermsContent /> : <PrivacyContent />}
         
         <div className="pt-6 border-t border-slate-100 dark:border-slate-700 flex justify-end">
-            <button 
+            <button
+                type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-colors shadow-sm"
+                className="px-6 min-h-11 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold transition-colors shadow-sm"
             >
                 Saya Mengerti
             </button>
@@ -108,14 +109,6 @@ const TermsContent = () => (
         cetak. Fitur audio streaming menggunakan kuota data internet Anda.
       </li>
       <li>
-        <strong>Halal Scanner (AI Beta):</strong> Hasil scan adalah analisis
-        kecerdasan buatan (AI) berdasarkan komposisi bahan yang terbaca. Hasil
-        ini <strong>BUKAN sertifikasi halal resmi</strong> dari MUI, BPJPH, atau
-        lembaga otoritas lainnya. Sistem mungkin melakukan kesalahan dalam
-        membaca teks (OCR) atau interpretasi. Wajib verifikasi logo halal fisik
-        pada kemasan.
-      </li>
-      <li>
         <strong>Perintah Suara (Voice Command):</strong> Fitur ini menggunakan
         teknologi pengenalan suara (Web Speech API). Kami tidak bertanggung
         jawab atas kesalahan interpretasi suara oleh sistem. Pengguna wajib
@@ -171,7 +164,6 @@ const PrivacyContent = () => (
       <li>Nominal aset & utang (Zakat/Klinik Finansial).</li>
       <li>Progress hafalan Quran & riwayat murajaah.</li>
       <li>Jawaban diagnosa ekonomi.</li>
-      <li>Riwayat scan produk halal.</li>
     </ul>
 
     <SectionTitle>2. Pengumpulan Data Teknis & Izin</SectionTitle>
@@ -183,11 +175,6 @@ const PrivacyContent = () => (
         <strong>Lokasi (GPS):</strong> Hanya diminta sesaat untuk menghitung
         jadwal sholat akurat sesuai posisi geografis Anda. Koordinat tidak
         dikirim ke server kami, melainkan langsung ke API perhitungan waktu.
-      </li>
-      <li>
-        <strong>Kamera:</strong> Diakses hanya saat menggunakan fitur Halal
-        Scanner. Gambar diproses untuk analisis dan tidak disimpan secara
-        permanen di server kami (Stateless Analysis).
       </li>
       <li>
         <strong>Sensor Gerak (Magnetometer/Orientation):</strong> Diakses hanya

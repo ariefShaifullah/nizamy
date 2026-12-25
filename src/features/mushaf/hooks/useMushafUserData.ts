@@ -4,10 +4,12 @@ import { useLocalStorage } from '../../../hooks/useLocalStorage.ts';
 import { useToast } from '../../../components/ui/Toast.tsx';
 import type { Bookmark, LastReadState, QuranAyah, BookmarkCategory } from '../../../types.ts';
 
+const EMPTY_BOOKMARKS: Bookmark[] = [];
+
 export const useMushafUserData = () => {
     const { showToast } = useToast();
     const [lastRead, setLastRead] = useLocalStorage<LastReadState | null>("mushaf_lastRead", null);
-    const [bookmarks, setBookmarks] = useLocalStorage<Bookmark[]>("mushaf_bookmarks_v2", []);
+    const [bookmarks, setBookmarks] = useLocalStorage<Bookmark[]>("mushaf_bookmarks_v2", EMPTY_BOOKMARKS);
 
     // Auto-save last read (for scrolling)
     const saveLastRead = useCallback((surahId: number, ayahNumber: number, mode: 'surah' | 'juz' = 'surah', juzId?: number) => {

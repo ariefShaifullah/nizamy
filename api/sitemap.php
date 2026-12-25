@@ -35,7 +35,6 @@ $staticPages = [
     ['loc' => '/sholat/', 'priority' => '0.7', 'changefreq' => 'daily'],
     ['loc' => '/hede/', 'priority' => '0.7', 'changefreq' => 'weekly'],
     ['loc' => '/amal/', 'priority' => '0.6', 'changefreq' => 'weekly'],
-    ['loc' => '/scanner/', 'priority' => '0.6', 'changefreq' => 'weekly'],
     ['loc' => '/blog/', 'priority' => '0.8', 'changefreq' => 'daily'],
 ];
 

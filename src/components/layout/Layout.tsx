@@ -34,7 +34,6 @@ export const Header: React.FC = () => {
     '/hede': 'Cek Finansial',
     '/amal': 'Amal Yaumi',
     '/sholat': 'Jadwal Sholat',
-    '/scanner': 'Cek Komposisi',
     '/blog': 'Artikel',
   };
   const subtitle = Object.entries(subtitleMap).find(([path]) => location.pathname.startsWith(path))?.[1] || '';

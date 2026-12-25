@@ -66,22 +66,3 @@
     error: string | null;
     isProcessing: boolean;
   }
-
-  // --- HALAL SCANNER TYPES ---
-  export type HalalStatus = 'halal' | 'syubhat' | 'haram' | 'unknown';
-
-  export interface IngredientAnalysis {
-    name: string;
-    status: 'safe' | 'warning' | 'critical';
-    reason?: string;
-  }
-
-  export interface ScanResult {
-    productName: string;
-    status: HalalStatus;
-    confidence: 'High' | 'Medium' | 'Low';
-    ingredients: IngredientAnalysis[];
-    reasoning: string;
-    detectedLogos: string[];
-    timestamp: string;
-  }

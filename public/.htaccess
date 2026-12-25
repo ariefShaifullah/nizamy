@@ -39,7 +39,7 @@ Options -Indexes
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
-  Header set Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+  Header set Permissions-Policy "camera=(), geolocation=(self), microphone=()"
   Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 </IfModule>
 

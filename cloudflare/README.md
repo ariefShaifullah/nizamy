@@ -9,8 +9,6 @@ serve the same `/api/*.php` paths the site already calls.
 - Frontend: Cloudflare Pages, deployed from this repo's `main` branch.
 - `worker/api-worker.js` (`nizamy-api`): posts, categories, auth,
   sitemap, and health endpoints, backed by D1 and KV bindings.
-- `worker/gemini-worker.js` (`nizamy-gemini`): Halal Scanner, with
-  per-IP rate limiting through KV.
 - `worker/autoblog-worker.js` (`nizamy-autoblog`): scheduled article
   generator. Cron trigger `14 2 * * 2,5` UTC runs Tuesday and Friday
   at 09:14 Asia/Jakarta. It writes with Gemini, picks a featured image
@@ -30,7 +28,7 @@ files used for deployment.
 Secret values are set on the Workers and never stored in this repo:
 
 - `AUTH_SECRET` on `nizamy-api`, used to sign admin tokens.
-- `GEMINI_API_KEY` on `nizamy-gemini` and `nizamy-autoblog`.
+- `GEMINI_API_KEY` on `nizamy-autoblog`.
 - `UNSPLASH_KEY` on `nizamy-autoblog`.
 
 Local secret files such as `.env` and `.dev.vars` are git-ignored.
@@ -51,7 +49,7 @@ Native Cloudflare Git integration deploys from this repo:
   fallback; static assets and `/api/*.php` Worker routes take
   precedence.
 - Workers: Workers Builds watches `cloudflare/**` and deploys
-  `nizamy-api` and `nizamy-gemini` from `cloudflare/worker`.
+  `nizamy-api` from `cloudflare/worker`.
   `nizamy-autoblog` is deployed manually for now.
 
 ## Manual redeploy
@@ -59,6 +57,5 @@ Native Cloudflare Git integration deploys from this repo:
 ```sh
 cd cloudflare/worker
 wrangler deploy -c wrangler.api.toml
-wrangler deploy -c wrangler.gemini.toml
 wrangler deploy -c wrangler.autoblog.toml
 ```

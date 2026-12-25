@@ -12,7 +12,6 @@ const IDB_KEYS = new Set([
   'hede_history',
   'hede_last_result',
   'nizamy_hafalan_users',
-  'nizamy_scan_history',
 ]);
 
 const LS_KEYS = new Set([

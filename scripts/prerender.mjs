@@ -167,18 +167,6 @@ const routes = [
     },
   },
   {
-    path: '/scanner',
-    title: 'Cek Komposisi Bahan (Eksperimental) | NIZAMY',
-    description:
-      'Alat eksperimental untuk membaca teks komposisi kemasan. Bukan sertifikasi halal resmi; selalu rujuk logo halal dan situs resmi BPJPH.',
-    noindex: true,
-    body: {
-      h1: 'Cek Komposisi Bahan (Eksperimental)',
-      p1: 'Alat bantu eksperimental untuk membaca daftar bahan pada kemasan produk menggunakan pemrosesan gambar di server.',
-      p2: 'Hasil alat ini bukan sertifikasi atau fatwa halal resmi. Selalu pastikan status kehalalan melalui logo halal dan situs resmi BPJPH.',
-    },
-  },
-  {
     path: '/blog',
     title: 'Artikel Waris, Zakat & Keuangan Syariah | NIZAMY',
     description:

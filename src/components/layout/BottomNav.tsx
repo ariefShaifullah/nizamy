@@ -21,7 +21,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/sholat/', label: 'Sholat', icon: <FaMosque />, matchPrefix: '/sholat' },
 ];
 
-const HIDDEN_ON_ROUTES = ['/scanner', '/mushaf', '/zakat', '/faraidh', '/hede', '/hafalan'];
+const HIDDEN_ON_ROUTES = ['/mushaf', '/zakat', '/faraidh', '/hede', '/hafalan'];
 
 export const BottomNav: React.FC = () => {
   const location = useLocation();

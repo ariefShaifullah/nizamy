@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /admin.html
+Disallow: /admin
 Disallow: /api/
 
 Sitemap: https://nizamy.com/sitemap.xml

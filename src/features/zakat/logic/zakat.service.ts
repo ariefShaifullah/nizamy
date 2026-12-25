@@ -215,10 +215,34 @@ const calculateLivestock = (state: ZakatState, settings: ZakatSettings): ZakatBr
   }
 };
 
+/**
+ * Calculates Zakat Penghasilan / Profesi (acuan BAZNAS / MUI: nisab 85g emas/tahun atau 1/12 per bulan).
+ */
+const calculateIncome = (state: ZakatState, settings: ZakatSettings): ZakatBreakdownItem => {
+  const gross = (state.incomeMonthly || 0) + (state.incomeBonus || 0);
+  const net = Math.max(0, gross - (state.incomeExpenses || 0));
+  const isMonthly = (state.incomePeriod || 'monthly') === 'monthly';
+  const annualNisab = NISAB_GOLD_GRAMS * settings.goldPrice;
+  const nisabValue = isMonthly ? Math.round(annualNisab / 12) : annualNisab;
+  const isReached = net >= nisabValue;
+
+  return {
+    id: 'income',
+    label: `Zakat Penghasilan (${isMonthly ? 'Bulanan' : 'Tahunan'})`,
+    inputValue: net,
+    nisabThreshold: nisabValue,
+    isNisabReached: isReached,
+    rate: MAL_RATE,
+    zakatAmount: isReached ? net * MAL_RATE : 0,
+    note: `Penghasilan bersih: ${new Intl.NumberFormat('id-ID').format(net)}. Nisab (${isMonthly ? '85g emas / 12' : '85g emas'}): ${new Intl.NumberFormat('id-ID').format(nisabValue)}.`,
+  };
+};
+
 export const calculateTotalZakat = (state: ZakatState, settings: ZakatSettings): ZakatResult => {
   const allItems: ZakatBreakdownItem[] = [
     calculateFitrah(state, settings),
     calculateMaal(state, settings),
+    calculateIncome(state, settings),
     calculateRikaz(state),
     ...calculateGoldSilver(state, settings),
     calculateBusiness(state, settings),

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FaSearch } from 'react-icons/fa';
 import BlogCard from './BlogCard';
 
 interface BlogGridProps {
@@ -9,7 +10,7 @@ interface BlogGridProps {
   searchQuery: string;
 }
 
-export default function BlogGrid({ posts, featuredPost, loading, error, searchQuery }: BlogGridProps) {
+export default function BlogGrid({ posts, featuredPost, loading, error }: BlogGridProps) {
   const gridPosts = featuredPost ? posts.slice(1) : posts;
 
   if (loading) {
@@ -18,17 +19,14 @@ export default function BlogGrid({ posts, featuredPost, loading, error, searchQu
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="animate-pulse overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950/60"
+            className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
             aria-busy="true"
           >
-            <div className="aspect-[16/10] bg-slate-200/80 dark:bg-slate-800" />
-            <div className="space-y-4 p-6">
-              <div className="h-3 w-24 rounded-full bg-slate-200/80 dark:bg-slate-800" />
-              <div className="space-y-2">
-                <div className="h-5 w-5/6 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
-                <div className="h-5 w-2/3 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
-              </div>
-              <div className="h-3 w-full rounded-full bg-slate-200/80 dark:bg-slate-800" />
+            <div className="aspect-[16/10] bg-slate-200 dark:bg-slate-800" />
+            <div className="space-y-3 p-5">
+              <div className="h-3 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-5 w-5/6 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-3 w-full rounded bg-slate-200 dark:bg-slate-800" />
             </div>
           </div>
         ))}
@@ -38,24 +36,28 @@ export default function BlogGrid({ posts, featuredPost, loading, error, searchQu
 
   if (error) {
     return (
-      <div className="mx-auto max-w-6xl px-4 mt-10 rounded-[1.75rem] border border-dashed border-red-200 bg-red-50 px-6 py-16 text-center dark:border-red-900/50 dark:bg-red-950/20" role="alert">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-xl font-bold text-red-600 dark:bg-red-900/30 dark:text-red-300">
-          !
-        </div>
-        <p className="mb-1 font-['Lexend'] text-lg font-bold text-[#020617] dark:text-slate-100">Gagal Memuat Artikel</p>
-        <p className="mx-auto max-w-md font-['Source_Sans_3'] text-sm text-slate-500 dark:text-slate-400">{error}</p>
+      <div
+        className="mx-auto max-w-6xl px-4 mt-10 rounded-2xl border border-red-200 bg-red-50 py-14 text-center dark:border-red-900/50 dark:bg-red-950/30"
+        role="alert"
+      >
+        <h2 className="mb-1 text-lg font-bold text-slate-900 dark:text-slate-100">
+          Gagal Memuat Artikel
+        </h2>
+        <p className="mx-auto max-w-md text-sm text-slate-700 dark:text-slate-300">{error}</p>
       </div>
     );
   }
 
   if (posts.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl px-4 mt-10 rounded-[1.75rem] border border-dashed border-slate-200 bg-white px-6 py-16 text-center shadow-sm dark:border-slate-800 dark:bg-[#0F172A]/60">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-2xl dark:bg-slate-900">
-          🔍
+      <div className="mx-auto max-w-6xl px-4 mt-10 rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-700 dark:bg-slate-900">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300" aria-hidden="true">
+          <FaSearch />
         </div>
-        <p className="font-['Lexend'] text-lg font-bold text-[#020617] dark:text-slate-100">Artikel Tidak Ditemukan</p>
-        <p className="mt-2 font-['Source_Sans_3'] text-sm text-slate-500 dark:text-slate-400">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          Artikel Tidak Ditemukan
+        </h2>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           Silakan coba kata kunci lain atau pilih kategori yang berbeda.
         </p>
       </div>
@@ -65,26 +67,27 @@ export default function BlogGrid({ posts, featuredPost, loading, error, searchQu
   return (
     <div className="mx-auto max-w-6xl px-4 mt-10 space-y-10">
       {featuredPost && (
-        <div className="rounded-[2rem] border border-slate-200/80 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm dark:border-slate-800/80 dark:from-[#0F172A] dark:to-[#0F172A]/60 md:p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <div className="font-['Lexend'] text-xs font-semibold uppercase tracking-[0.22em] text-[#CA8A04] dark:text-yellow-500">
-                Artikel Unggulan
-              </div>
-              <div className="mt-1 font-['Source_Sans_3'] text-sm text-slate-500 dark:text-slate-400">
-                Rekomendasi bacaan hari ini
-              </div>
-            </div>
+        <section aria-labelledby="featured-article-heading" className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60 md:p-6">
+          <div className="mb-4">
+            <h2
+              id="featured-article-heading"
+              className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400"
+            >
+              Artikel Unggulan
+            </h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Rekomendasi bacaan terbaru
+            </p>
           </div>
           <BlogCard post={featuredPost} featured />
-        </div>
+        </section>
       )}
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+      <section aria-label="Daftar artikel" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {gridPosts.map((post) => (
           <BlogCard key={post.id} post={post} />
         ))}
-      </div>
+      </section>
     </div>
   );
 }

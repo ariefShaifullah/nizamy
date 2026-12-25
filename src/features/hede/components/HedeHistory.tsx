@@ -125,9 +125,9 @@ export const HedeHistory: React.FC<HedeHistoryProps> = ({ history, onLoad, onCle
                     <div className="icon-wrapper w-20 h-20 text-slate-300 dark:text-slate-600 mx-auto mb-4 flex items-center justify-center">
                         <FaChartLine size="3rem" />
                     </div>
-                    <h3 className="text-lg font-bold text-slate-600 dark:text-slate-300">Catat Perjalanan Hijrahmu</h3>
-                    <p className="text-slate-400 text-sm max-w-xs mx-auto mt-2 leading-relaxed">
-                        Setiap diagnosa yang kamu selesaikan akan tersimpan di sini. Pantau progresmu dari waktu ke waktu dan lihat seberapa jauh kamu telah melangkah.
+                    <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">Catat Perjalanan Hijrah Anda</h3>
+                    <p className="text-slate-600 dark:text-slate-400 text-sm max-w-xs mx-auto mt-2 leading-relaxed">
+                        Setiap refleksi yang Anda selesaikan akan tersimpan di sini. Pantau progres Anda dari waktu ke waktu dan lihat seberapa jauh Anda telah melangkah.
                     </p>
                 </div>
             ) : (

@@ -12,7 +12,7 @@ serve the same `/api/*.php` paths the site already calls.
 - `worker/gemini-worker.js` (`nizamy-gemini`): Halal Scanner, with
   per-IP rate limiting through KV.
 - `worker/autoblog-worker.js` (`nizamy-autoblog`): scheduled article
-  generator. Cron trigger `14 2 * * 3,6` UTC runs Tuesday and Friday
+  generator. Cron trigger `14 2 * * 2,5` UTC runs Tuesday and Friday
   at 09:14 Asia/Jakarta. It writes with Gemini, picks a featured image
   from Unsplash, and publishes to D1. Topic and photo history tables
   prevent repeats. The fetch handler only reports status and never

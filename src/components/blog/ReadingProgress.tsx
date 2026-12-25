@@ -17,9 +17,12 @@ export default function ReadingProgress() {
   }, []);
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-[60] h-[3px] bg-transparent pointer-events-none">
+    <div
+      aria-hidden="true"
+      className="fixed top-[calc(var(--app-header-height)+env(safe-area-inset-top))] left-0 right-0 z-sticky h-[3px] bg-transparent pointer-events-none"
+    >
       <div
-        className="h-full bg-gradient-to-r from-indigo-500 to-teal-500 transition-[width] duration-100 ease-out"
+        className="h-full bg-teal-600 dark:bg-teal-400 transition-[width] duration-100 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

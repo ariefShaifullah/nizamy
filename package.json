@@ -1,18 +1,19 @@
 {
   "name": "nizamy",
   "private": true,
-  "version": "2.1.6",
+  "version": "2.1.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prerender.mjs && node scripts/generate-sitemap.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",
-    "@tanstack/react-query": "^5.90.20",
+    "dompurify": "^3.5.1",
     "html2canvas": "1.4.1",
-    "idb-keyval": "^6.2.2",
     "jspdf": "^4.0.0",
     "lucide-react": "^1.17.0",
     "marked": "^18.0.5",

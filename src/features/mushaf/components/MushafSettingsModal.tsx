@@ -68,11 +68,17 @@ export const MushafSettingsModal: React.FC<MushafSettingsProps> = ({ onClose }) 
                         <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">Terjemahan</h4>
                         <p className="text-xs text-slate-500">Bahasa Indonesia</p>
                     </div>
-                    <button 
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={showTranslation}
+                        aria-label="Tampilkan terjemahan Bahasa Indonesia"
                         onClick={() => setShowTranslation(!showTranslation)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${showTranslation ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+                        className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg"
                     >
-                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${showTranslation ? 'translate-x-6' : 'translate-x-1'}`} />
+                        <span className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${showTranslation ? 'bg-teal-700' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${showTranslation ? 'translate-x-6' : 'translate-x-1'}`} />
+                        </span>
                     </button>
                 </div>
 

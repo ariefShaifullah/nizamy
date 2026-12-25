@@ -351,7 +351,7 @@ export const QuranPlayer: React.FC<QuranPlayerProps> = ({
       </div>
 
       {settingsOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Pengaturan sesi">
+        <div className="fixed inset-0 z-modal flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Pengaturan sesi">
           <button
             type="button"
             aria-label="Tutup pengaturan sesi"

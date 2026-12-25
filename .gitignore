@@ -26,7 +26,7 @@ dist-ssr
 .agent
 .agents
 .hermes
-docs/*
+!docs/
 
 # Secrets and local env variants (added 12 Dec 2026 for Cloudflare CI/CD)
 .env.*

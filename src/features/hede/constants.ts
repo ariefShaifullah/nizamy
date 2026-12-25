@@ -132,12 +132,12 @@ export const FIQH_GLOSSARY: FiqhTerm[] = [
 
 export const HEDE_FAQ = [
     {
-        question: "Apa tujuan diagnosa ini?",
-        answer: "Diagnosa Klinik Finansial bertujuan membantu Anda mendeteksi 'titik bocor' keberkahan dalam harta. Apakah dari pekerjaan, utang piutang, atau kebiasaan digital yang mungkin mengandung Riba, Gharar, atau Maysir tanpa disadari."
+        question: "Apa tujuan refleksi Cek Finansial ini?",
+        answer: "Cek Finansial membantu Anda mengenali potensi titik rawan dalam harta, baik dari pekerjaan, utang piutang, maupun kebiasaan digital yang mungkin mengandung Riba, Gharar, atau Maysir."
     },
     {
         question: "Apakah data saya aman?",
-        answer: "100% Aman. NIZAMY menggunakan arsitektur 'Local-First'. Semua jawaban dan hasil diagnosa disimpan secara terenkripsi di dalam HP Anda sendiri. Tidak ada data yang dikirim ke server kami."
+        answer: "NIZAMY menggunakan arsitektur lokal (Local-First). Jawaban dan hasil refleksi Anda disimpan langsung di peramban perangkat Anda sendiri dan tidak dikirim ke server kami."
     },
     {
         question: "Apakah hasil skor ini adalah vonis hukum/fatwa?",

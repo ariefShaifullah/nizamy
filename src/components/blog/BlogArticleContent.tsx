@@ -9,14 +9,14 @@ export default function BlogArticleContent({ cleanContent, tags }: BlogArticleCo
   return (
     <>
       <div
-        className="prose prose-slate dark:prose-invert max-w-none w-full font-['Source_Sans_3']
-          prose-headings:font-['Lexend'] prose-headings:text-[#0F172A] dark:prose-headings:text-white
+        className="prose prose-slate dark:prose-invert max-w-none w-full
+          prose-headings:text-slate-900 dark:prose-headings:text-white
           prose-h2:text-2xl prose-h3:text-xl
-          prose-h2:font-semibold prose-h3:font-semibold
-          prose-p:text-slate-700 dark:prose-p:text-slate-300 prose-p:leading-relaxed prose-p:text-justify
-          prose-a:text-[#1E3A8A] dark:prose-a:text-blue-400 prose-a:font-semibold hover:prose-a:text-[#0F172A] dark:hover:prose-a:text-blue-300
-          prose-strong:text-[#0F172A] dark:prose-strong:text-white
-          prose-li:text-slate-700 dark:prose-li:text-slate-300 prose-li:text-justify
+          prose-h2:font-bold prose-h3:font-semibold
+          prose-p:text-slate-700 dark:prose-p:text-slate-300 prose-p:leading-relaxed prose-p:text-left
+          prose-a:text-teal-700 dark:prose-a:text-teal-400 prose-a:font-semibold hover:prose-a:text-teal-800 dark:hover:prose-a:text-teal-300
+          prose-strong:text-slate-900 dark:prose-strong:text-white
+          prose-li:text-slate-700 dark:prose-li:text-slate-300 prose-li:text-left
           prose-img:max-w-full prose-img:mx-auto prose-img:rounded-xl
           prose-pre:max-w-full prose-pre:overflow-x-auto
           prose-table:block prose-table:overflow-x-auto"
@@ -24,10 +24,13 @@ export default function BlogArticleContent({ cleanContent, tags }: BlogArticleCo
       />
 
       {tags.length > 0 && (
-        <div className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800" aria-label="Tags Artikel">
+        <div className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800" aria-label="Tag Artikel">
           <div className="flex flex-wrap gap-2">
             {tags.map((tag) => (
-              <span key={tag} className="px-3 py-1 font-['Source_Sans_3'] text-xs font-medium rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <span
+                key={tag}
+                className="px-3 py-1 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+              >
                 #{tag}
               </span>
             ))}

@@ -13,8 +13,8 @@ export const MushafHelpModal: React.FC<MushafHelpModalProps> = ({ onClose }) => 
 
   const content = [
     {
-      title: "Navigasi & Penanda Pintar",
-      desc: "Gunakan tombol **#** di atas untuk loncat ke nomor ayat tertentu dengan cepat.\n\nSimpan ayat dengan **Kategori Khusus** (Hafalan, Kajian, Favorit) agar mudah dikelompokkan dan ditemukan kembali.",
+      title: "Navigasi & Penanda Ayat",
+      desc: "Buka menu titik tiga di kanan atas untuk memilih **Loncat ke Ayat** dengan cepat.\n\nSimpan ayat dengan **Kategori Khusus** (Hafalan, Tadabbur, Favorit) agar mudah dikelompokkan dan ditemukan kembali.",
       icon: <FaBookmark />
     },
     {
@@ -47,19 +47,15 @@ export const MushafHelpModal: React.FC<MushafHelpModalProps> = ({ onClose }) => 
   };
 
   return (
-    <Modal isOpen={true} maxWidth="max-w-md">
-        <div className="bg-teal-600 p-6 text-center relative overflow-hidden">
-            {/* Background decoration */}
-            <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" 
-                 style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '16px 16px' }}>
-            </div>
-
+    <Modal isOpen={true} onClose={onClose} maxWidth="max-w-md">
+        <div className="bg-teal-700 p-6 text-center relative overflow-hidden">
             <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-3 right-3 text-white/60 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10 icon-wrapper w-8 h-8 flex items-center justify-center z-raised"
+                className="absolute top-2 right-2 text-white/90 hover:text-white transition-colors rounded-full hover:bg-white/15 w-11 h-11 flex items-center justify-center z-raised"
                 aria-label="Tutup Tutorial"
             >
-                <FaTimes />
+                <FaTimes aria-hidden="true" />
             </button>
             
             <div className="w-16 h-16 bg-white/20 rounded-2xl rotate-3 flex items-center justify-center text-3xl mx-auto mb-4 backdrop-blur-md border border-white/30 shadow-lg text-white">

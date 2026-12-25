@@ -1,4 +1,3 @@
-
 import React from 'react';
 import type { ScanResult } from '../../../types.ts';
 import {
@@ -8,8 +7,8 @@ import {
   FaQuestionCircle,
   FaRedo,
   FaInfoCircle,
-  FaFingerprint,
-} from "react-icons/fa";
+  FaExternalLinkAlt,
+} from 'react-icons/fa';
 
 interface ScanResultCardProps {
   result: ScanResult;
@@ -17,210 +16,150 @@ interface ScanResultCardProps {
 }
 
 export const ScanResultCard: React.FC<ScanResultCardProps> = ({ result, onReset }) => {
-  // Configuration based on status - High Contrast & A11y
   const config = {
     halal: {
-      color: "bg-emerald-500",
-      textColor: "text-emerald-700 dark:text-emerald-400",
-      borderColor: "border-emerald-200 dark:border-emerald-800",
-      bgSoft: "bg-white/95 dark:bg-slate-900/95",
-      accentColor: "text-emerald-500",
+      color: 'bg-teal-700',
+      textColor: 'text-teal-800 dark:text-teal-300',
+      borderColor: 'border-teal-200 dark:border-teal-800',
       icon: <FaCheckCircle />,
-      label: "Insya Allah Halal",
+      label: 'Tidak Terdeteksi Bahan Kritis',
     },
     syubhat: {
-      color: "bg-amber-500",
-      textColor: "text-amber-700 dark:text-amber-400",
-      borderColor: "border-amber-200 dark:border-amber-800",
-      bgSoft: "bg-white/95 dark:bg-slate-900/95",
-      accentColor: "text-amber-500",
+      color: 'bg-amber-600',
+      textColor: 'text-amber-800 dark:text-amber-300',
+      borderColor: 'border-amber-200 dark:border-amber-800',
       icon: <FaExclamationTriangle />,
-      label: "Syubhat (Hati-hati)",
+      label: 'Ada Bahan Perlu Dipastikan',
     },
     haram: {
-      color: "bg-red-500",
-      textColor: "text-red-700 dark:text-red-400",
-      borderColor: "border-red-200 dark:border-red-800",
-      bgSoft: "bg-white/95 dark:bg-slate-900/95",
-      accentColor: "text-red-500",
+      color: 'bg-red-700',
+      textColor: 'text-red-800 dark:text-red-300',
+      borderColor: 'border-red-200 dark:border-red-800',
       icon: <FaTimesCircle />,
-      label: "Terindikasi Haram",
+      label: 'Terdeteksi Bahan Non-Halal',
     },
     unknown: {
-      color: "bg-slate-500",
-      textColor: "text-slate-700 dark:text-slate-400",
-      borderColor: "border-slate-200 dark:border-slate-700",
-      bgSoft: "bg-white/95 dark:bg-slate-900/95",
-      accentColor: "text-slate-500",
+      color: 'bg-slate-600',
+      textColor: 'text-slate-700 dark:text-slate-300',
+      borderColor: 'border-slate-300 dark:border-slate-700',
       icon: <FaQuestionCircle />,
-      label: "Hasil Tidak Jelas",
+      label: 'Teks Kemasan Belum Terbaca',
     },
   }[result.status];
 
-  const criticalIngredients = result.ingredients.filter(
-    (i) => i.status === "critical",
-  );
-  const warningIngredients = result.ingredients.filter(
-    (i) => i.status === "warning",
-  );
+  const criticalIngredients = result.ingredients.filter((i) => i.status === 'critical');
+  const warningIngredients = result.ingredients.filter((i) => i.status === 'warning');
 
   return (
-    <div className="w-full max-w-md mx-auto animate-fade-in px-2">
-      {/* World-Class Certificate Header */}
-      <div
-        className={`relative overflow-hidden rounded-3xl shadow-2xl ${config.bgSoft} border-2 ${config.borderColor} text-center p-8 backdrop-blur-2xl transition-colors duration-500`}
-      >
-        {/* Decorative Pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.05] dark:opacity-[0.02] pointer-events-none"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, #000 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        ></div>
-
-        {/* Background Large Icon */}
-        <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none text-slate-900 dark:text-white">
-          <div className="w-32 h-32 flex items-center justify-center text-8xl rotate-12">
-            {config.icon}
-          </div>
+    <div className="w-full max-w-md mx-auto px-2 pb-6">
+      <div className={`rounded-2xl bg-white dark:bg-slate-900 border ${config.borderColor} text-center p-6`}>
+        <div className={`mx-auto w-14 h-14 rounded-2xl flex items-center justify-center text-white mb-4 ${config.color}`} aria-hidden="true">
+          <span className="text-2xl">{config.icon}</span>
         </div>
 
-        {/* Status Badge */}
-        <div
-          className={`mx-auto w-20 h-20 rounded-3xl flex items-center justify-center text-white mb-6 shadow-xl ${config.color} rotate-3 animate-fade-in-down`}
-        >
-          <div className="icon-wrapper w-10 h-10 flex items-center justify-center text-4xl">
-            {config.icon}
-          </div>
-        </div>
-
-        <h2
-          className={`text-2xl font-black ${config.textColor} mb-1 uppercase tracking-tight`}
-        >
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+          Pemeriksaan Komposisi (Eksperimental)
+        </p>
+        <h2 className={`text-xl font-bold ${config.textColor} mb-1`}>
           {config.label}
         </h2>
-
-        <p className="text-slate-900 dark:text-white font-black text-xl mb-6 leading-tight">
-          {result.productName || "Analisa Selesai"}
+        <p className="text-slate-900 dark:text-white font-semibold text-base mb-4">
+          {result.productName || 'Analisis Selesai'}
         </p>
 
-        {/* Reasoning Box */}
-        <div className="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-5 text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-justify shadow-inner border border-slate-200/50 dark:border-white/5 italic relative">
-          <span className="absolute -top-3 left-4 bg-white dark:bg-slate-700 px-2 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest border border-slate-100 dark:border-slate-800 rounded">
-            AI Reasoning
-          </span>
-          "{result.reasoning}"
+        <div className="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-left text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+          <p className="font-bold mb-1">Batas Wewenang</p>
+          <p>
+            Pembacaan ini memakai model bahasa otomatis untuk membantu membaca teks kemasan dan <strong>bukan sertifikasi atau fatwa halal resmi</strong>. Selalu pastikan status kehalalan melalui logo halal dan situs resmi BPJPH.
+          </p>
+          <a
+            href="https://bpjph.halal.go.id/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 mt-2 font-semibold text-teal-800 dark:text-teal-300 underline"
+          >
+            Cek Resmi di BPJPH <FaExternalLinkAlt className="w-3 h-3" aria-hidden="true" />
+          </a>
         </div>
 
-        {/* Logos List */}
-        <div className="mt-6 flex flex-wrap gap-2 justify-center">
+        <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed text-left border border-slate-200 dark:border-slate-700">
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+            Catatan Pembacaan Teks
+          </p>
+          <p>{result.reasoning}</p>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 justify-center">
           {result.detectedLogos.length > 0
             ? result.detectedLogos.map((logo, idx) => (
               <span
                 key={idx}
-                className="px-4 py-1.5 bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-sm flex items-center gap-2"
+                className="px-3 py-1 bg-teal-700 text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5"
               >
-                <span className="icon-wrapper w-3 h-3 flex items-center justify-center">
-                  <FaCheckCircle />
-                </span>
-                Logo {logo} Terdeteksi
+                <FaCheckCircle aria-hidden="true" />
+                Tampak Logo {logo} (verifikasi fisik)
               </span>
             ))
-            : result.status !== "unknown" && (
-              <span className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-slate-200 dark:border-slate-700 flex items-center gap-2">
-                <span className="icon-wrapper w-3 h-3 flex items-center justify-center">
-                  <FaInfoCircle />
-                </span>
-                Logo Halal Fisik Tidak Terdeteksi
+            : result.status !== 'unknown' && (
+              <span className="px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5">
+                <FaInfoCircle aria-hidden="true" />
+                Logo halal tidak terbaca di foto
               </span>
             )}
         </div>
-
-        <div className="mt-5 flex items-center justify-center gap-2">
-          <div
-            className={`w-2 h-2 rounded-full ${result.confidence === "High" ? "bg-emerald-500" : result.confidence === "Medium" ? "bg-amber-500" : "bg-red-500"} animate-pulse`}
-          ></div>
-          <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-            Akurasi AI: {result.confidence}
-          </span>
-        </div>
       </div>
 
-      {/* Analysis Detail Box */}
       {(criticalIngredients.length > 0 || warningIngredients.length > 0) && (
-        <div className="mt-6 bg-white/95 dark:bg-slate-900/95 rounded-3xl border-2 border-slate-100 dark:border-slate-800 p-6 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400">
-              <span className="icon-wrapper w-4 h-4 flex items-center justify-center">
-                <FaFingerprint />
-              </span>
-            </div>
-            <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-wider">
-              Bedah Komposisi
-            </h3>
-          </div>
-
-          <div className="space-y-3">
+        <div className="mt-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
+          <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-3">
+            Rincian Bahan Terbaca
+          </h3>
+          <div className="space-y-2.5">
             {criticalIngredients.map((item, idx) => (
               <div
                 key={`crit-${idx}`}
-                className="flex justify-between items-center p-4 bg-red-50/80 dark:bg-red-950/30 rounded-2xl border border-red-100 dark:border-red-900/50"
+                className="flex justify-between items-start gap-3 p-3 bg-red-50 dark:bg-red-950/30 rounded-xl border border-red-200 dark:border-red-900/50"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-red-700 dark:text-red-400 text-sm truncate">
+                  <p className="font-bold text-red-800 dark:text-red-300 text-sm break-words">
                     {item.name}
                   </p>
-                  <p className="text-[10px] text-red-600/70 dark:text-red-400/60 font-medium leading-tight mt-0.5">
-                    {item.reason || "Bahan terlarang"}
+                  <p className="text-xs text-red-700 dark:text-red-300/90 mt-0.5">
+                    {item.reason || 'Perlu dihindari bila sesuai label'}
                   </p>
                 </div>
-                <span className="icon-wrapper w-5 h-5 text-red-500 shrink-0 ml-3 flex items-center justify-center">
-                  <FaTimesCircle />
-                </span>
+                <FaTimesCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
               </div>
             ))}
             {warningIngredients.map((item, idx) => (
               <div
                 key={`warn-${idx}`}
-                className="flex justify-between items-center p-4 bg-amber-50/80 dark:bg-amber-950/30 rounded-2xl border border-amber-100 dark:border-amber-900/50"
+                className="flex justify-between items-start gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-900/50"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-bold text-amber-700 dark:text-amber-400 text-sm truncate">
+                  <p className="font-bold text-amber-900 dark:text-amber-300 text-sm break-words">
                     {item.name}
                   </p>
-                  <p className="text-[10px] text-amber-600/70 dark:text-amber-400/60 font-medium leading-tight mt-0.5">
-                    {item.reason || "Sumber perlu dipastikan"}
+                  <p className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
+                    {item.reason || 'Sumber bahan perlu dipastikan'}
                   </p>
                 </div>
-                <span className="icon-wrapper w-5 h-5 text-amber-500 shrink-0 ml-3 flex items-center justify-center">
-                  <FaExclamationTriangle />
-                </span>
+                <FaExclamationTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Action Bar */}
-      <div className="mt-10 flex flex-col items-center gap-4">
+      <div className="mt-6">
         <button
+          type="button"
           onClick={onReset}
-          className="w-full py-5 bg-slate-900 dark:bg-indigo-600 text-white rounded-3xl font-black text-lg hover:scale-[1.02] active:scale-95 transition-all shadow-2xl flex items-center justify-center gap-3 group border border-white/10"
+          className="w-full min-h-12 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2"
         >
-          <span className="icon-wrapper w-5 h-5 flex items-center justify-center group-hover:rotate-180 transition-transform duration-700">
-            <FaRedo />
-          </span>
-          PINDAI ULANG
+          <FaRedo aria-hidden="true" />
+          Pindai Kemasan Lain
         </button>
-        <div className="flex items-center gap-4 text-slate-400/50">
-          <span className="w-12 h-px bg-slate-200 dark:bg-slate-800"></span>
-          <p className="text-[9px] font-black uppercase tracking-[0.3em]">
-            NIZAMY AI LABS
-          </p>
-          <span className="w-12 h-px bg-slate-200 dark:bg-slate-800"></span>
-        </div>
       </div>
     </div>
   );

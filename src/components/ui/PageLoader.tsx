@@ -1,4 +1,3 @@
-
 import React from 'react';
 
 interface PageLoaderProps {
@@ -6,29 +5,29 @@ interface PageLoaderProps {
   isFullScreen?: boolean;
 }
 
-export const PageLoader: React.FC<PageLoaderProps> = ({ 
-  message = "Memuat Modul...", 
-  isFullScreen = false 
+export const PageLoader: React.FC<PageLoaderProps> = ({
+  message = 'Memuat modul...',
+  isFullScreen = false,
 }) => {
-  const containerClasses = isFullScreen 
-    ? "fixed inset-0 z-loading bg-white dark:bg-slate-950 flex flex-col items-center justify-center animate-fade-in"
-    : "min-h-[50vh] flex flex-col items-center justify-center space-y-4 animate-fade-in";
+  const containerClasses = isFullScreen
+    ? 'fixed inset-0 z-loading bg-white dark:bg-slate-950 flex flex-col items-center justify-center'
+    : 'min-h-[50vh] flex flex-col items-center justify-center space-y-4';
 
   return (
-    <div className={containerClasses}>
-      <div className="relative w-24 h-24 flex items-center justify-center">
-        {/* Spinner Rings */}
-        <div className="absolute inset-0 border-4 border-slate-200 dark:border-slate-700 rounded-full"></div>
-        <div className="absolute inset-0 border-4 border-indigo-500 rounded-full border-t-transparent animate-spin"></div>
-        
-        {/* Logo in the center */}
+    <div className={containerClasses} role="status" aria-live="polite">
+      <div className="relative w-16 h-16 flex items-center justify-center">
+        <div className="absolute inset-0 border-4 border-slate-200 dark:border-slate-800 rounded-full" />
+        <div className="absolute inset-0 border-4 border-teal-700 dark:border-teal-400 rounded-full border-t-transparent animate-spin motion-reduce:animate-none" />
         <img
           src="/images/logo_nizamy.png?v=6"
-          alt="NIZAMY Logo"
-          className="w-12 h-12 object-contain animate-pulse"
+          alt=""
+          width={32}
+          height={32}
+          aria-hidden="true"
+          className="w-8 h-8 object-contain"
         />
       </div>
-      <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mt-4 animate-pulse">
+      <p className="text-slate-600 dark:text-slate-300 font-medium text-sm mt-3">
         {message}
       </p>
     </div>

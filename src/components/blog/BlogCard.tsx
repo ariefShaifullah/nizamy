@@ -3,33 +3,32 @@ import { formatDate, type BlogPost } from '../../utils/blog';
 import UnsplashCredit from './UnsplashCredit';
 
 interface BlogCardProps {
-  key?: string | number;
   post: BlogPost;
   featured?: boolean;
 }
 
-export default function BlogCard({ key, post, featured = false }: BlogCardProps) {
+export default function BlogCard({ post, featured = false }: BlogCardProps) {
   return (
-    <Link
-      key={key}
-      to={`/blog/${post.slug}`}
-      className={`group block cursor-pointer rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-lg dark:hover:shadow-indigo-500/10 transition-all duration-300 hover:translate-y-[-2px] ${featured ? 'md:col-span-2 md:grid md:grid-cols-2' : ''
-        }`}
+    <article
+      className={`group relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-teal-600/50 dark:hover:border-teal-500/50 transition-colors ${
+        featured ? 'md:col-span-2 md:grid md:grid-cols-2' : ''
+      }`}
     >
       {post.featured_image_url && (
         <div className={`relative overflow-hidden ${featured ? 'aspect-[16/10] md:aspect-auto' : 'aspect-[16/10]'}`}>
           <img
             src={post.featured_image_url}
             alt={post.featured_image_alt || post.title}
-            loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            loading={featured ? 'eager' : 'lazy'}
+            width={640}
+            height={400}
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-charcoal)]/60 via-transparent to-transparent" />
-
-
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent pointer-events-none" />
 
           {post.photographer_name && (
-            <div className="absolute bottom-2 right-2">
+            <div className="absolute bottom-2 right-2 z-10">
               <UnsplashCredit
                 photographer={post.photographer_name}
                 photographerUrl={post.photographer_url || ''}
@@ -42,26 +41,34 @@ export default function BlogCard({ key, post, featured = false }: BlogCardProps)
 
       <div className={`p-5 ${featured ? 'flex flex-col justify-center' : ''}`}>
         <div className="mb-3">
-          <span className="inline-block px-2.5 py-0.5 font-['Lexend'] text-[10px] uppercase tracking-wider font-semibold rounded-full bg-[#1E3A8A]/10 dark:bg-blue-900/30 text-[#1E3A8A] dark:text-blue-300 border border-[#1E3A8A]/20 dark:border-blue-800">
+          <span className="inline-block px-2.5 py-0.5 text-[11px] uppercase tracking-wider font-semibold rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-900">
             {post.category}
           </span>
         </div>
 
-        <h3 className={`font-['Lexend'] font-semibold text-[#0F172A] dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-blue-400 transition-colors duration-300 mb-2 leading-snug ${featured ? 'text-xl md:text-2xl' : 'text-base md:text-lg'
-          }`}>
-          {post.title}
+        <h3
+          className={`font-bold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors mb-2 leading-snug ${
+            featured ? 'text-xl md:text-2xl' : 'text-base md:text-lg'
+          }`}
+        >
+          <Link
+            to={`/blog/${post.slug}`}
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded"
+          >
+            {post.title}
+          </Link>
         </h3>
 
-        <p className="font-['Source_Sans_3'] text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-3 line-clamp-2">
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-3 line-clamp-2">
           {post.excerpt}
         </p>
 
-        <div className="flex items-center gap-2 font-['Source_Sans_3'] text-xs text-slate-400 dark:text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
           <span>{formatDate(post.published_at)}</span>
-          <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-          <span>{post.reading_time} min baca</span>
+          <span className="w-1 h-1 rounded-full bg-slate-400 dark:bg-slate-600" aria-hidden="true" />
+          <span>{post.reading_time} menit baca</span>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

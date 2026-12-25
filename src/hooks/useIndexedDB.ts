@@ -1,56 +1,61 @@
-
-import { useState, useEffect, useCallback } from 'react';
-import { get, set } from 'idb-keyval';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { dbGet, dbSet } from '../services/db.service.ts';
 
 /**
- * A hook similar to useLocalStorage but persists to IndexedDB (Async).
- * Useful for storing heavy data arrays (History, Logs) to avoid blocking the main thread.
+ * React hook backed by the shared db.service.ts IndexedDB connection
+ * (with onblocked/onversionchange handling, replacing raw idb-keyval).
  */
-export function useIndexedDB<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
-  // State to store our value
+export function useIndexedDB<T>(
+  key: string,
+  initialValue: T
+): [T, (value: T | ((val: T) => T)) => void, boolean] {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
+  const [loading, setLoading] = useState(true);
+  const userMutatedRef = useRef(false);
+  const latestValueRef = useRef<T>(initialValue);
 
-  // Load from IndexedDB on mount
+  useEffect(() => {
+    latestValueRef.current = storedValue;
+  }, [storedValue]);
+
   useEffect(() => {
     let isMounted = true;
-    
+    userMutatedRef.current = false;
+
     const loadFromDB = async () => {
-        try {
-            const dbValue = await get<T>(key);
-            if (isMounted && dbValue !== undefined) {
-                setStoredValue(dbValue);
-            }
-        } catch (error) {
-            console.error(`Error loading key "${key}" from IndexedDB:`, error);
+      try {
+        const value = await dbGet<T>(key);
+        if (isMounted && value !== undefined && !userMutatedRef.current) {
+          setStoredValue(value);
+          latestValueRef.current = value;
         }
+      } catch (error) {
+        console.error(`Error loading key "${key}" from IndexedDB:`, error);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
     };
 
     loadFromDB();
-
     return () => {
-        isMounted = false;
+      isMounted = false;
     };
   }, [key]);
 
-  // Return a wrapped version of useState's setter function that ...
-  // ... persists the new value to IndexedDB.
-  const setValue = useCallback((value: T | ((val: T) => T)) => {
-    try {
-      setStoredValue((prev) => {
-          // Allow value to be a function so we have same API as useState
-          const valueToStore = value instanceof Function ? value(prev) : value;
-          
-          // Save to IDB in background (fire and forget)
-          set(key, valueToStore).catch(err => 
-              console.error(`Error saving key "${key}" to IndexedDB:`, err)
-          );
-          
-          return valueToStore;
-      });
-    } catch (error) {
-      console.error(`Error setting state for key "${key}":`, error);
-    }
-  }, [key]);
+  const setValue = useCallback(
+    (value: T | ((val: T) => T)) => {
+      userMutatedRef.current = true;
+      const nextValue =
+        value instanceof Function ? value(latestValueRef.current) : value;
+      latestValueRef.current = nextValue;
+      setStoredValue(nextValue);
 
-  return [storedValue, setValue];
+      dbSet(key, nextValue).catch((err) => {
+        console.error(`Error saving key "${key}" to IndexedDB:`, err);
+      });
+    },
+    [key]
+  );
+
+  return [storedValue, setValue, loading];
 }

@@ -89,26 +89,28 @@ const PrayerApp: React.FC = () => {
                 </div>
             </div>
 
-            {/* Tabs - Sticky with precise offset to clear Fixed Header (5rem approx) + Safe Area */}
-            <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-sticky flex p-1.5 bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-md rounded-2xl mb-8 shadow-sm border border-slate-200/50 dark:border-slate-700/50 transition-all">
+            {/* Tabs - Sticky aligned below fixed header */}
+            <div className="sticky top-[calc(var(--app-header-height)+env(safe-area-inset-top))] z-sticky flex p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-8 border border-slate-200 dark:border-slate-700">
                 <button
+                    type="button"
                     onClick={() => {
                         setActiveTab('calendar');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        window.scrollTo({ top: 0, behavior: 'auto' });
                     }}
-                    className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${activeTab === 'calendar' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}
+                    className={`flex-1 min-h-11 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${activeTab === 'calendar' ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
                 >
-                    <span className="icon-wrapper w-4 h-4"><FaCalendarAlt /></span>
+                    <span className="icon-wrapper w-4 h-4" aria-hidden="true"><FaCalendarAlt /></span>
                     <span>Jadwal</span>
                 </button>
                 <button
+                    type="button"
                     onClick={() => {
                         setActiveTab('qibla');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        window.scrollTo({ top: 0, behavior: 'auto' });
                     }}
-                    className={`flex-1 py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${activeTab === 'qibla' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}
+                    className={`flex-1 min-h-11 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${activeTab === 'qibla' ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm' : 'text-slate-600 dark:text-slate-300'}`}
                 >
-                    <span className="icon-wrapper w-4 h-4"><FaCompass /></span>
+                    <span className="icon-wrapper w-4 h-4" aria-hidden="true"><FaCompass /></span>
                     <span>Arah Kiblat</span>
                 </button>
             </div>

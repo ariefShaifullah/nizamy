@@ -18,15 +18,20 @@
 
 // Top-level error handler — ensures we ALWAYS return JSON, never empty HTML 500
 set_error_handler(function ($severity, $message, $file, $line) {
+	if (!(error_reporting() & $severity)) {
+		return false;
+	}
+	error_log("gemini.php error [$severity] $message in $file:$line");
 	header('Content-Type: application/json; charset=utf-8');
 	http_response_code(500);
-	echo json_encode(['error' => 'PHP error', 'message' => $message, 'file' => basename($file), 'line' => $line]);
+	echo json_encode(['error' => 'Server error']);
 	exit;
 });
 set_exception_handler(function ($e) {
+	error_log('gemini.php exception: ' . $e->getMessage());
 	header('Content-Type: application/json; charset=utf-8');
 	http_response_code(500);
-	echo json_encode(['error' => 'Uncaught exception', 'message' => $e->getMessage(), 'file' => basename($e->getFile()), 'line' => $e->getLine()]);
+	echo json_encode(['error' => 'Server error']);
 	exit;
 });
 

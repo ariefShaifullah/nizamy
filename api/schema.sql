@@ -64,6 +64,5 @@ CREATE TABLE IF NOT EXISTS admin_users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Default admin (password: ChangeMe123! — change immediately after first login)
-INSERT IGNORE INTO admin_users (username, password_hash) VALUES
-    ('admin', '$2y$10$tZ26Y8U0Y0BwI7D17p7.GO4QjI2rF0rV5Qh2GfX5n98V9T6Xz9C4e');
+-- Seed admin user via CLI with a strong password hash (never commit default credentials).
+-- Example: php -r "echo password_hash(getenv('ADMIN_PASSWORD'), PASSWORD_DEFAULT);"

@@ -163,8 +163,8 @@ const PrivacyContent = () => (
       </p>
     </div>
     <p>
-      Seluruh data berikut disimpan secara terenkripsi di dalam memori browser
-      (Local Storage / IndexedDB) perangkat Anda sendiri:
+      Seluruh data berikut disimpan secara lokal di peramban perangkat Anda
+      (Local Storage / IndexedDB) sebagai data perangkat pribadi:
     </p>
     <ul className="list-disc pl-5 space-y-1 mt-2">
       <li>Data keluarga & harta waris.</li>

@@ -23,9 +23,14 @@ export async function apiCall(endpoint: string, options: RequestInit = {}) {
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
-  if (res.status === 401) {
+  if (res.status === 401 || res.status === 403) {
     clearToken();
     window.location.reload();
+    return { error: 'Unauthorized' };
   }
-  return res.json();
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    return data && typeof data === 'object' ? data : { error: `HTTP ${res.status}` };
+  }
+  return data;
 }

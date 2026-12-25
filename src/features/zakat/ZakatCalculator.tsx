@@ -13,11 +13,12 @@ import { useToast } from '../../components/ui/Toast.tsx';
 import { useConfirm } from '../../components/ui/ConfirmContext.tsx';
 import { useDebounce } from '../../hooks/useDebounce.ts';
 import { useRouter } from '../../hooks/useRouter.ts'; // Import router
-import { FaRedo, FaTags, FaReceipt, FaCog } from 'react-icons/fa';
+import { FaRedo, FaTags, FaReceipt, FaSlidersH } from 'react-icons/fa';
 import { ZAKAT_TABS } from './constants.ts';
 import { ZakatCategoryGrid } from './components/ZakatCategoryGrid.tsx';
 import {
     FitrahView,
+    IncomeView,
     MaalView,
     GoldSilverView,
     BusinessView,
@@ -43,10 +44,19 @@ const ZakatCalculator: React.FC = () => {
     const [settings, setSettings] = useLocalStorage<ZakatSettings>('zakatSettings', INITIAL_SETTINGS);
     const [history, setHistory] = useIndexedDB<ZakatHistoryEntry[]>('zakatHistory', []);
 
-    const initZakatState = () => {
+    const initZakatState = (): ZakatState => {
         if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem('zakatState');
-            if (saved) return JSON.parse(saved);
+            try {
+                const saved = localStorage.getItem('zakatState');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        return { ...initialZakatState, ...parsed };
+                    }
+                }
+            } catch {
+                // Fall back to defaults if stored zakatState is malformed.
+            }
         }
         return initialZakatState;
     };
@@ -62,7 +72,11 @@ const ZakatCalculator: React.FC = () => {
     const navRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        localStorage.setItem('zakatState', JSON.stringify(debouncedState));
+        try {
+            localStorage.setItem('zakatState', JSON.stringify(debouncedState));
+        } catch {
+            // Ignore quota errors in restricted browsing modes.
+        }
     }, [debouncedState]);
 
     // --- HANDLE VOICE COMMAND PARAMS ---
@@ -240,43 +254,50 @@ const ZakatCalculator: React.FC = () => {
                         <span className="icon-wrapper w-3 h-3"><FaRedo /></span> Reset
                     </button>
                     <button
+                        type="button"
                         onClick={() => setShowSettings(!showSettings)}
-                        className={`text-xs font-bold px-4 py-2 rounded-lg border transition-colors flex items-center shadow-sm ${showSettings ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-800 text-emerald-400 border-slate-700 hover:bg-slate-700'}`}
+                        className={`text-xs font-bold min-h-11 px-4 rounded-lg border transition-colors flex items-center ${showSettings ? 'bg-teal-700 text-white border-teal-600' : 'bg-slate-800 text-teal-300 border-slate-700 hover:bg-slate-700'}`}
                     >
-                        <span className="icon-wrapper w-3 h-3 mr-2"><FaCog /></span>
+                        <span className="icon-wrapper w-3.5 h-3.5 mr-2" aria-hidden="true"><FaSlidersH /></span>
                         Atur Harga
                     </button>
                 </div>
             </div>
 
             {showSettings && (
-                <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 mb-8 animate-fade-in-down shadow-xl relative z-dropdown">
-                    <div className="flex justify-between items-center mb-4">
-                        <h3 className="font-bold text-slate-800 dark:text-white flex items-center">
-                            <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 w-8 h-8 rounded-lg flex items-center justify-center text-sm mr-3"><FaTags /></span>
-                            Asumsi Harga Pasar (Nisab)
-                        </h3>
-                        <button onClick={() => setShowSettings(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold uppercase">Tutup</button>
+                <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 mb-8 shadow-sm relative z-dropdown">
+                    <div className="flex justify-between items-start gap-3 mb-4">
+                        <div>
+                            <h3 className="font-bold text-slate-900 dark:text-white flex items-center">
+                                <span className="bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 w-8 h-8 rounded-lg flex items-center justify-center text-sm mr-3" aria-hidden="true"><FaTags /></span>
+                                Asumsi Harga Pasar (Nisab)
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                                Angka bawaan adalah acuan manual dan tidak terhubung otomatis ke harga pasar harian. Sesuaikan dengan harga emas, perak, dan beras terkini di daerah Anda.
+                            </p>
+                        </div>
+                        <button type="button" onClick={() => setShowSettings(false)} className="min-h-11 px-3 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white text-xs font-bold uppercase">Tutup</button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {[
-                            { label: "Harga Emas / Gram", key: "goldPrice" as keyof ZakatSettings, hint: "Acuan Nisab Maal (85g)" },
+                            { label: "Harga Emas / Gram", key: "goldPrice" as keyof ZakatSettings, hint: "Acuan Nisab Maal & Penghasilan (85g)" },
                             { label: "Harga Perak / Gram", key: "silverPrice" as keyof ZakatSettings, hint: "Acuan Nisab Perak (595g)" },
                             { label: "Harga Beras / Kg", key: "ricePrice" as keyof ZakatSettings, hint: "Acuan Zakat Fitrah & Pertanian" }
                         ].map((field) => (
                             <div key={field.key}>
-                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wide">{field.label}</label>
+                                <label htmlFor={`zakat-setting-${field.key}`} className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5 uppercase tracking-wide">{field.label}</label>
                                 <div className="relative">
-                                    <span className="absolute left-3 top-2.5 text-slate-400 text-sm font-bold">Rp</span>
+                                    <span className="absolute left-3 top-3 text-slate-500 text-sm font-bold">Rp</span>
                                     <input
+                                        id={`zakat-setting-${field.key}`}
                                         type="text"
                                         inputMode="numeric"
                                         value={settings[field.key] === 0 ? '' : formatNumber(settings[field.key] as number)}
                                         onChange={(e) => handleSettingChange(field.key, parseInt(e.target.value.replace(/\D/g, '') || '0', 10))}
-                                        className="w-full bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl py-2.5 pl-10 pr-3 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-bold"
+                                        className="w-full min-h-11 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-xl py-2.5 pl-10 pr-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 font-bold"
                                     />
                                 </div>
-                                {field.hint && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium">{field.hint}</p>}
+                                {field.hint && <p className="text-xs text-teal-700 dark:text-teal-400 mt-1 font-medium">{field.hint}</p>}
                             </div>
                         ))}
                     </div>
@@ -303,7 +324,7 @@ const ZakatCalculator: React.FC = () => {
                                         }`}
                                 >
                                     <div className="w-6 h-6 mr-3 flex items-center justify-center shrink-0">
-                                        {tab.icon.startsWith('/') ? <img src={tab.icon} alt={tab.label} className="w-full h-full object-contain drop-shadow-sm" /> : <span className="text-lg">{tab.icon}</span>}
+                                        {tab.icon.startsWith('/') ? <img src={tab.icon} alt="" width={24} height={24} className="w-full h-full object-contain" /> : <span aria-hidden="true"><FaReceipt /></span>}
                                     </div>
                                     {tab.label}
                                 </button>
@@ -312,8 +333,9 @@ const ZakatCalculator: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex-1 w-full min-w-0 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl shadow-xl shadow-emerald-100/20 dark:shadow-none border border-white/50 dark:border-slate-700/50 md:min-h-[500px] p-6 md:p-8 relative">
+                <div className="flex-1 w-full min-w-0 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 md:min-h-[500px] p-6 md:p-8 relative">
                     {activeTab === 'fitrah' && <FitrahView state={state} settings={settings} onChange={handleInputChange} onNext={goToSummary} />}
+                    {activeTab === 'income' && <IncomeView state={state} settings={settings} onChange={handleInputChange} onNext={goToSummary} />}
                     {activeTab === 'maal' && <MaalView state={state} settings={settings} onChange={handleInputChange} onNext={goToSummary} />}
                     {activeTab === 'gold' && <GoldSilverView state={state} settings={settings} onChange={handleInputChange} onNext={goToSummary} />}
                     {activeTab === 'business' && <BusinessView state={state} settings={settings} onChange={handleInputChange} onNext={goToSummary} />}
@@ -333,10 +355,10 @@ const ZakatCalculator: React.FC = () => {
                 </div>
             </div>
 
-            <div className="hidden lg:block">
+            <div className="mt-10 pb-24 lg:pb-0">
                 <FAQ
                     title="FAQ Zakat"
-                    subtitle="Pelajari lebih lanjut tentang Nisab & Haul."
+                    subtitle="Pelajari lebih lanjut tentang Nisab, Haul, dan perbedaan rujukan."
                     data={ZAKAT_FAQ}
                 />
             </div>

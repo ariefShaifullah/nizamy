@@ -137,25 +137,29 @@ export const HalalScanner: React.FC = () => {
 
     return (
         <div className="fixed inset-0 z-overlay bg-black text-white flex flex-col overflow-hidden font-sans select-none touch-manipulation">
-            {/* --- TOP BAR (Float) --- */}
-            <div className="absolute top-0 left-0 right-0 z-header flex justify-between items-center px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-4 bg-linear-to-b from-black/60 to-transparent pointer-events-none">
+            {/* --- TOP BAR (Float above Result Sheet) --- */}
+            <div className="absolute top-0 left-0 right-0 z-[220] flex justify-between items-center px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-4 bg-linear-to-b from-black/70 to-transparent pointer-events-none">
                 <button
+                    type="button"
                     onClick={() => result ? setResult(null) : navigate('/')}
-                    className="w-11 h-11 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/10 active:scale-95 transition-all pointer-events-auto"
+                    aria-label={result ? 'Kembali ke kamera' : 'Kembali ke Beranda'}
+                    className="w-11 h-11 bg-black/50 rounded-full flex items-center justify-center text-white border border-white/15 active:scale-95 transition-colors pointer-events-auto"
                 >
-                    <span className="text-lg"><FaArrowLeft /></span>
+                    <span className="text-lg" aria-hidden="true"><FaArrowLeft /></span>
                 </button>
 
-                <div className="flex bg-black/40 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 items-center gap-2 pointer-events-auto">
-                    <span className="text-emerald-400 text-sm"><FaShieldAlt /></span>
-                    <span className="text-[10px] font-black uppercase tracking-widest">HALAL SCANNER</span>
+                <div className="flex bg-black/50 px-4 py-2 rounded-full border border-white/15 items-center gap-2 pointer-events-auto">
+                    <span className="text-teal-400 text-sm" aria-hidden="true"><FaShieldAlt /></span>
+                    <h1 className="text-[11px] font-bold uppercase tracking-wider">Cek Komposisi</h1>
                 </div>
 
                 <button
+                    type="button"
                     onClick={() => setShowHistory(true)}
-                    className="w-11 h-11 bg-black/40 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/10 active:scale-95 transition-all pointer-events-auto"
+                    aria-label="Buka riwayat pemeriksaan"
+                    className="w-11 h-11 bg-black/50 rounded-full flex items-center justify-center text-white border border-white/15 active:scale-95 transition-colors pointer-events-auto"
                 >
-                    <span className="text-lg"><FaHistory /></span>
+                    <span className="text-lg" aria-hidden="true"><FaHistory /></span>
                 </button>
             </div>
 

@@ -1,4 +1,5 @@
 
+import DOMPurify from 'dompurify';
 import type { QuranAyah, SurahInfo, QuranWord, SearchResponse, SearchResultItem } from '../../../types.ts';
 import { SURAH_DATA } from '../../../constants.ts';
 import { analyzeTajwid } from './tajwid.helper.ts';
@@ -50,70 +51,14 @@ const cleanTranslationText = (text: string): string => {
 };
 
 /**
- * Securely sanitizes HTML content using DOMParser.
- * Prevents XSS by stripping dangerous tags and attributes.
+ * Sanitizes Tafsir HTML using DOMPurify with a strict allowlist.
  */
 const sanitizeTafsirHtml = (html: string): string => {
     if (!html) return '';
-    if (typeof window === 'undefined') return html; // SSR fallback (though this is client-side)
-
-    try {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-
-        if (!doc.body) return '';
-
-        // Allowed tags whitelist
-        const allowedTags = ['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'SPAN', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
-
-        const sanitizeNode = (node: Node) => {
-            const children = Array.from(node.childNodes);
-            for (const child of children) {
-                sanitizeNode(child);
-            }
-
-            if (node.nodeType === Node.ELEMENT_NODE) {
-                const el = node as Element;
-                // Strip inline styles and classes
-                el.removeAttribute('style');
-                el.removeAttribute('class');
-
-                // Remove dangerous attributes
-                const attributes = Array.from(el.attributes);
-                for (const attr of attributes) {
-                    if (attr.name.startsWith('on') || attr.name.startsWith('javascript:')) {
-                        el.removeAttribute(attr.name);
-                    }
-                }
-
-                // If tag is not allowed, unwrap it (keep content, remove tag)
-                // Exception: remove A tags completely or replace with span to prevent navigation
-                if (el.tagName === 'BODY') {
-                    // Do nothing for BODY, just keep it (children are already processed above)
-                } else if (el.tagName === 'A') {
-                    const span = document.createElement('span');
-                    span.innerHTML = el.innerHTML;
-                    el.replaceWith(span);
-                } else if (!allowedTags.includes(el.tagName)) {
-                    // For other unknown tags, if script/iframe/object/embed, remove entirely
-                    if (['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'STYLE'].includes(el.tagName)) {
-                        el.remove();
-                    } else {
-                        // Otherwise just unwrap
-                        const parent = el.parentNode;
-                        while (el.firstChild) parent?.insertBefore(el.firstChild, el);
-                        parent?.removeChild(el);
-                    }
-                }
-            }
-        };
-
-        sanitizeNode(doc.body);
-        return doc.body?.innerHTML || '';
-    } catch (e) {
-        console.error('Sanitization failed:', e);
-        return '';
-    }
+    return DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'span', 'div', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li'],
+        ALLOWED_ATTR: [],
+    });
 };
 
 // Robust fetch with retry logic

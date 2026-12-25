@@ -17,7 +17,12 @@ export const ZAKAT_FAQ = [
   {
     question: "Bagaimana perhitungan Zakat Ternak di aplikasi ini?",
     answer:
-      "Aplikasi ini menggunakan pendekatan 'Qiyas Zakat Perniagaan' (berdasarkan nilai jual total dikali 2.5%) untuk memudahkan masyarakat awam. \n\nJika Anda ingin menghitung menggunakan metode konvensional (per ekor/umur hewan seperti 1 kambing untuk 40-120 ekor), disarankan untuk berkonsultasi langsung dengan ustadz atau lembaga amil zakat, karena aturan fiqh-nya sangat mendetail.",
+      "Aplikasi ini menyediakan dua mode: mode Niaga (qiyas nilai jual dikali 2,5%) dan mode Klasik (per ekor hewan ternak seperti kambing mulai 40 ekor dan sapi mulai 30 ekor). Untuk kasus kombinasi ternak yang kompleks, silakan berkonsultasi dengan ustadz atau lembaga amil zakat.",
+  },
+  {
+    question: "Bagaimana acuan Zakat Penghasilan/Profesi?",
+    answer:
+      "Sesuai acuan BAZNAS dan MUI, zakat penghasilan menggunakan nisab setara 85 gram emas per tahun (atau 85/12 per bulan) dengan tarif 2,5%. Perlu diketahui ada perbedaan pendapat ulama: sebagian ulama klasik menggabungkan penghasilan ke Zakat Maal setelah melewati haul satu tahun, dan sebagian menggunakan qiyas hasil pertanian (524 kg beras).",
   },
   {
     question: "Apakah hutang mengurangi kewajiban Zakat?",
@@ -38,10 +43,11 @@ export const ZAKAT_FAQ = [
 
 export const ZAKAT_TABS = [
   { id: 'fitrah', label: 'Fitrah', icon: '/images/icon_zakat_fitrah.png' },
+  { id: 'income', label: 'Penghasilan', icon: '/images/icon_zakat_maal.png' },
   { id: 'maal', label: 'Maal', icon: '/images/icon_zakat_maal.png' },
   { id: 'gold', label: 'Emas', icon: '/images/icon_zakat_emas.png' },
   { id: 'business', label: 'Niaga', icon: '/images/icon_zakat_niaga.png' },
   { id: 'agri', label: 'Tani', icon: '/images/icon_zakat_tani.png' },
   { id: 'livestock', label: 'Ternak', icon: '/images/icon_zakat_ternak.png' },
-  { id: 'summary', label: 'Hasil', icon: '🧾' },
+  { id: 'summary', label: 'Hasil', icon: 'Hasil' },
 ];

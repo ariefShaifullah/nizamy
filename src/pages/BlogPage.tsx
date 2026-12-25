@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useBlogPosts, useCategories } from '../hooks/useBlogPosts';
 import { useDebounce } from '../hooks/useDebounce';
@@ -8,14 +9,15 @@ import BlogGrid from '../components/blog/BlogGrid';
 import BlogPagination from '../components/blog/BlogPagination';
 
 export default function BlogPage() {
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeCategory = searchParams.get('category') || null;
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 300);
 
   const { posts, pagination, loading, error } = useBlogPosts({
     page,
-    per_page: 7,
+    per_page: 9,
     category: activeCategory || undefined,
     search: debouncedSearch || undefined,
   });
@@ -27,44 +29,72 @@ export default function BlogPage() {
     [page, activeCategory, searchQuery, posts]
   );
 
+  const updateParams = (next: { page?: number; category?: string | null }) => {
+    const params = new URLSearchParams();
+    const cat = next.category !== undefined ? next.category : activeCategory;
+    const pg = next.page !== undefined ? next.page : page;
+    if (cat) params.set('category', cat);
+    if (pg > 1) params.set('page', String(pg));
+    setSearchParams(params);
+  };
+
   const resetFilters = () => {
-    setActiveCategory(null);
     setSearchQuery('');
-    setPage(1);
+    setSearchParams(new URLSearchParams());
   };
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    setPage(1);
+    if (page !== 1) updateParams({ page: 1 });
   };
 
   const handleCategoryChange = (category: string | null) => {
-    setActiveCategory(category);
-    setPage(1);
+    updateParams({ category, page: 1 });
   };
+
+  const handlePageChange = (newPage: number) => {
+    updateParams({ page: newPage });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const canonicalUrl =
+    page > 1 && !activeCategory
+      ? `https://nizamy.com/blog/?page=${page}`
+      : 'https://nizamy.com/blog/';
+
+  const pageTitle =
+    page > 1
+      ? `Artikel Islam (Halaman ${page}) | NIZAMY`
+      : 'Artikel Waris, Zakat & Keuangan Syariah | NIZAMY';
 
   return (
     <>
       <Helmet>
-        <title>NIZAMY | Artikel Keislaman — Waris, Zakat, Ekonomi Syariah</title>
+        <title>{pageTitle}</title>
         <meta
           name="description"
-          content="Kumpulan artikel Islami mengenai faraidh (waris), zakat, hafalan Al-Qur’an, ekonomi syariah, dan konsultasi keuangan. Panduan lengkap berdasarkan dalil syar'i."
+          content="Panduan praktis mengenai waris faraidh, zakat, hafalan Al-Quran, dan keuangan syariah berdasarkan rujukan arus utama Indonesia dan dalil yang jelas."
         />
-        <link rel="canonical" href="https://nizamy.com/blog" />
-        <meta property="og:title" content="NIZAMY | Artikel Keislaman — Waris, Zakat, Ekonomi Syariah" />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:title" content={pageTitle} />
         <meta
           property="og:description"
-          content="Kumpulan artikel Islami mengenai waris, zakat, hafalan Al-Qur’an, dan ekonomi syariah."
+          content="Panduan praktis mengenai waris faraidh, zakat, hafalan Al-Quran, dan keuangan syariah berdasarkan rujukan arus utama Indonesia."
         />
-        <meta property="og:url" content="https://nizamy.com/blog" />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta
+          name="twitter:description"
+          content="Panduan praktis mengenai waris faraidh, zakat, hafalan Al-Quran, dan keuangan syariah."
+        />
+        <meta name="twitter:url" content={canonicalUrl} />
       </Helmet>
 
-      <div className="min-h-screen bg-[#F8FAFC] text-[#020617] dark:bg-[#0F172A] dark:text-white">
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <BlogHero />
 
         <div className="pb-24">
-          <BlogCategoryFilter 
+          <BlogCategoryFilter
             categories={categories}
             activeCategory={activeCategory}
             searchQuery={searchQuery}
@@ -74,7 +104,7 @@ export default function BlogPage() {
             onReset={resetFilters}
           />
 
-          <BlogGrid 
+          <BlogGrid
             posts={posts}
             featuredPost={featuredPost}
             loading={loading}
@@ -82,10 +112,11 @@ export default function BlogPage() {
             searchQuery={searchQuery}
           />
 
-          <BlogPagination 
+          <BlogPagination
             pagination={pagination}
             page={page}
-            onPageChange={setPage}
+            category={activeCategory}
+            onPageChange={handlePageChange}
             loading={loading}
           />
         </div>

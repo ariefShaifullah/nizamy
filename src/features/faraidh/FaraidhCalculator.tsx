@@ -31,14 +31,14 @@ const FaraidhContent: React.FC<{
     return (
         <div className="max-w-screen-2xl mx-auto pb-0 lg:pb-16 animate-fade-in px-0 md:px-6">
             {/* Desktop Header */}
-            <div className="text-center mb-6 lg:mb-16">
-                <div className="inline-flex items-center justify-center p-2 mb-4">
-                    <h1 className="text-3xl font-extrabold tracking-tight text-blue-900 dark:text-blue-100">
-                        Kalkulator Waris Islam
+            <div className="text-center mb-6 lg:mb-12">
+                <div className="inline-flex items-center justify-center p-2 mb-2">
+                    <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                        Kalkulator Waris Islam (Faraidh)
                     </h1>
                 </div>
-                <p className="max-w-2xl mx-auto text-lg text-slate-500 dark:text-slate-400 px-4 font-medium">
-                    Hitung pembagian harta waris (Faraidh) secara akurat, transparan, dan sesuai dalil Syar'i.
+                <p className="max-w-2xl mx-auto text-base md:text-lg text-slate-600 dark:text-slate-300 px-4">
+                    Hitung pembagian harta waris secara deterministik, transparan, dan disertai rujukan dalil.
                 </p>
             </div>
 
@@ -68,7 +68,7 @@ const FaraidhContent: React.FC<{
                 </div>
             </div>
 
-            <div className="hidden lg:block mt-20 border-t border-slate-200 dark:border-slate-700 pt-12">
+            <div className="mt-12 lg:mt-20 pb-24 lg:pb-0 border-t border-slate-200 dark:border-slate-700 pt-10">
                 <FAQ 
                     title="Pertanyaan Umum (FAQ) Waris"
                     subtitle="Temukan jawaban atas pertanyaan umum seputar hukum Faraidh dan cara pembagiannya."
@@ -77,46 +77,49 @@ const FaraidhContent: React.FC<{
             </div>
 
             {/* Mobile Bottom Navigation */}
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-3 px-4 z-navigation flex justify-between items-center shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+            <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 px-4 z-navigation flex justify-between items-center">
                 <button 
+                    type="button"
                     onClick={() => switchTab('input')}
-                    className={`flex flex-col items-center p-2 rounded-2xl transition-all flex-1 ${
+                    className={`flex flex-col items-center justify-center min-h-11 p-2 rounded-xl transition-colors flex-1 ${
                         activeTab === 'input' 
-                        ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30' 
-                        : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
+                        ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60' 
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                 >
-                    <span className="icon-wrapper w-6 h-6 mb-1"><FaPen /></span>
-                    <span className="text-[10px] font-bold uppercase tracking-wide">Input</span>
+                    <span className="icon-wrapper w-5 h-5 mb-1" aria-hidden="true"><FaPen /></span>
+                    <span className="text-[11px] font-bold">Input</span>
                 </button>
                 
                 <button 
+                    type="button"
                     onClick={() => switchTab('result')}
-                    className={`flex flex-col items-center p-2 rounded-2xl transition-all flex-1 mx-2 ${
+                    className={`flex flex-col items-center justify-center min-h-11 p-2 rounded-xl transition-colors flex-1 mx-2 ${
                         activeTab === 'result' 
-                        ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30' 
-                        : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
+                        ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60' 
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                 >
                     <div className="relative">
-                        <span className="icon-wrapper w-6 h-6 mb-1"><FaChartPie /></span>
+                        <span className="icon-wrapper w-5 h-5 mb-1 flex items-center justify-center" aria-hidden="true"><FaChartPie /></span>
                         {result && (
-                            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-500 rounded-full border border-white dark:border-slate-900" aria-hidden="true"></span>
                         )}
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wide">Hasil</span>
+                    <span className="text-[11px] font-bold">Hasil</span>
                 </button>
 
                 <button 
+                    type="button"
                     onClick={() => switchTab('history')}
-                    className={`flex flex-col items-center p-2 rounded-2xl transition-all flex-1 ${
+                    className={`flex flex-col items-center justify-center min-h-11 p-2 rounded-xl transition-colors flex-1 ${
                         activeTab === 'history' 
-                        ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30' 
-                        : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
+                        ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60' 
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                 >
-                    <span className="icon-wrapper w-6 h-6 mb-1"><FaHistory /></span>
-                    <span className="text-[10px] font-bold uppercase tracking-wide">Riwayat</span>
+                    <span className="icon-wrapper w-5 h-5 mb-1" aria-hidden="true"><FaHistory /></span>
+                    <span className="text-[11px] font-bold">Riwayat</span>
                 </button>
             </div>
         </div>

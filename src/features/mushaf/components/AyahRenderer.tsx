@@ -124,22 +124,26 @@ export const AyahRenderer: React.FC<AyahRendererProps> = React.memo(({
                     <div className="flex gap-2">
                         {!wordMode && (
                             <button
+                                type="button"
                                 onClick={(e) => { e.stopPropagation(); onTapAyah(ayah); }}
-                                className={`w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90 ${isPlaying
-                                    ? 'bg-teal-100 text-teal-600 dark:bg-teal-900 dark:text-teal-400'
-                                    : 'bg-slate-50 dark:bg-slate-800/50 text-slate-400 hover:text-teal-600 dark:hover:text-teal-400'
+                                className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors active:scale-95 ${isPlaying
+                                    ? 'bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300'
+                                    : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300'
                                     }`}
+                                aria-label={`Putar audio ayat ${ayah.verse_number}`}
                                 title="Putar Audio Ayat Ini"
                             >
-                                <span className="icon-wrapper w-3 h-3 flex items-center justify-center ml-0.5"><FaPlay /></span>
+                                <span className="icon-wrapper w-3 h-3 flex items-center justify-center ml-0.5" aria-hidden="true"><FaPlay /></span>
                             </button>
                         )}
                         <button
+                            type="button"
                             onClick={handleMenuClick}
-                            className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                            className="w-11 h-11 flex items-center justify-center rounded-full bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+                            aria-label={`Opsi ayat ${ayah.verse_number}: tafsir, tajwid, dan penanda`}
                             title="Opsi Lainnya (Tafsir/Tajwid)"
                         >
-                            <span className="icon-wrapper w-4 h-4 flex items-center justify-center"><FaEllipsisH /></span>
+                            <span className="icon-wrapper w-4 h-4 flex items-center justify-center" aria-hidden="true"><FaEllipsisH /></span>
                         </button>
                     </div>
                 </div>
@@ -150,7 +154,7 @@ export const AyahRenderer: React.FC<AyahRendererProps> = React.memo(({
                     {...(!wordMode ? ayahGestures : {})}
                 >
                     <div
-                        className="text-slate-800 dark:text-slate-100 tracking-normal text-justify"
+                        className="text-slate-800 dark:text-slate-100 tracking-normal text-right"
                         style={{
                             fontFamily: '"Amiri", "Traditional Arabic", serif',
                             lineHeight: lineHeight,
@@ -176,16 +180,15 @@ export const AyahRenderer: React.FC<AyahRendererProps> = React.memo(({
                         ))}
 
                         <span
-                            className={`inline-flex items-center justify-center mx-2 align-middle select-none h-[0.9em] w-[0.9em] relative bottom-[0.15em] ${isPlaying ? 'text-teal-600 dark:text-teal-400' : 'text-slate-300 dark:text-slate-600'}`}
+                            className={`inline-flex items-center justify-center mx-2 align-middle select-none h-[0.9em] w-[0.9em] relative bottom-[0.15em] ${isPlaying ? 'text-teal-700 dark:text-teal-300' : 'text-slate-400 dark:text-slate-500'}`}
                             style={{ fontSize: `${fontSize}px` }}
                         >
                             <span className="text-[1em] leading-none" style={{ fontFamily: '"Amiri", serif' }}>۝</span>
                             <span
-                                className="absolute inset-0 flex items-center justify-center font-sans font-bold text-slate-500 dark:text-slate-900"
+                                className={`absolute inset-0 flex items-center justify-center font-sans font-bold ${isPlaying ? 'text-teal-800 dark:text-teal-200' : 'text-slate-700 dark:text-slate-200'}`}
                                 style={{
                                     fontSize: '0.35em',
                                     paddingTop: '0.1em',
-                                    color: isPlaying ? '#0f766e' : 'inherit'
                                 }}
                             >
                                 {ayah.verse_number}

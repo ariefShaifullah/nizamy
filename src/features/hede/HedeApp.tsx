@@ -87,39 +87,28 @@ const HedeApp: React.FC = () => {
     };
 
     useEffect(() => {
-        let analysisTimeout: ReturnType<typeof setTimeout>;
         if (wizardState === 'analyzing' && analyzingAnswers) {
-            analysisTimeout = setTimeout(() => {
-                const data = calculateRiskScore(analyzingAnswers);
-                setResult(data);
+            const data = calculateRiskScore(analyzingAnswers);
+            setResult(data);
 
-                const newEntry: HedeHistoryEntry = {
-                    id: Date.now().toString(),
-                    timestamp: new Date().toISOString(),
-                    totalScore: data.totalScore,
-                    riskLevel: data.riskLevel,
-                    result: data
-                };
+            const newEntry: HedeHistoryEntry = {
+                id: Date.now().toString(),
+                timestamp: new Date().toISOString(),
+                totalScore: data.totalScore,
+                riskLevel: data.riskLevel,
+                result: data
+            };
 
-                // Clear previous roadmap progress on new diagnosis to allow fresh start?
-                // Option A: Keep progress (Continuous improvement). 
-                // Option B: Reset (New snapshot). 
-                // Decision: Keep progress for now, as roadmap items might be same.
-                // But usually a new diagnosis means a reset of state. 
-                // Let's reset completedSteps IF the new result has different roadmap items or just to be safe.
-                setCompletedSteps([]); // Reset roadmap progress on new diagnosis
-
-                setHistory(prev => [newEntry, ...prev].slice(0, 20));
-
-                setWizardState('idle');
-                setActiveTab('diagnosa');
-                setView('report');
-                setShowOnboarding(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                showToast('Hasil diagnosa tersimpan di Jurnal', 'success');
-            }, 2500);
+            setCompletedSteps([]);
+            setHistory(prev => [newEntry, ...prev].slice(0, 20));
+            setWizardState('idle');
+            setAnalyzingAnswers(null);
+            setActiveTab('diagnosa');
+            setView('report');
+            setShowOnboarding(true);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            showToast('Hasil refleksi tersimpan di Jurnal', 'success');
         }
-        return () => clearTimeout(analysisTimeout);
     }, [wizardState, analyzingAnswers, setResult, setHistory, showToast, setCompletedSteps]);
 
 
@@ -146,11 +135,13 @@ const HedeApp: React.FC = () => {
     };
 
     const switchTab = (tab: HedeTab) => {
-        if (tab === 'diagnosa') {
+        if (tab === 'diagnosa' && result) {
+            setView('report');
+        } else if (tab === 'diagnosa') {
             setView('landing');
         }
         setActiveTab(tab);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
     };
 
     const handleOpenTerm = (term: string) => {

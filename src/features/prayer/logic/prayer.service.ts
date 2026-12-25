@@ -58,6 +58,21 @@ export const fetchCityName = async (lat: number, lng: number): Promise<string> =
     }
 };
 
+const getLocalTodayYYYYMMDD = (): string => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+const parseHourMinute = (timeStr: string | undefined): [number, number] | null => {
+    if (!timeStr) return null;
+    const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!match) return null;
+    return [Number(match[1]), Number(match[2])];
+};
+
 export const fetchPrayerTimes = async (lat: number, lng: number): Promise<PrayerData | null> => {
     try {
         const today = new Date();
@@ -67,6 +82,7 @@ export const fetchPrayerTimes = async (lat: number, lng: number): Promise<Prayer
         const url = `https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lng}&method=20`;
         
         const response = await fetch(url);
+        if (!response.ok) return null;
         const json = await response.json();
         
         if (json.code === 200 && json.data) {
@@ -81,25 +97,26 @@ export const fetchPrayerTimes = async (lat: number, lng: number): Promise<Prayer
 
 export const fetchPrayerCalendar = async (lat: number, lng: number, month: number, year: number): Promise<PrayerData[]> => {
     const cacheKey = `${CALENDAR_CACHE_KEY}_${month}_${year}`;
-    
-    // Note: We don't check cache here anymore to enforce network freshness when called explicitly,
-    // The hook manages the initial cache load.
 
     try {
         const url = `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${lat}&longitude=${lng}&method=20`;
         const response = await fetch(url);
+        if (!response.ok) return [];
         const json = await response.json();
 
         if (json.code === 200 && Array.isArray(json.data)) {
             const data = json.data as PrayerData[];
             
-            // Cache it
             const cacheObj: CachedCalendarData = {
                 data,
                 month: `${month}-${year}`,
                 city: 'Unknown'
             };
-            localStorage.setItem(cacheKey, JSON.stringify(cacheObj));
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify(cacheObj));
+            } catch {
+                // Ignore storage quota errors
+            }
             
             return data;
         }
@@ -111,45 +128,42 @@ export const fetchPrayerCalendar = async (lat: number, lng: number, month: numbe
 };
 
 export const getCachedPrayerData = (): CachedPrayerData | null => {
-    const cached = localStorage.getItem(PRAYER_CACHE_KEY);
-    if (!cached) return null;
-    
     try {
+        const cached = localStorage.getItem(PRAYER_CACHE_KEY);
+        if (!cached) return null;
         const parsed = JSON.parse(cached) as CachedPrayerData;
-        const today = new Date().toISOString().split('T')[0];
-        
-        // Return only if date matches today
-        if (parsed.date === today) {
+        if (parsed.date === getLocalTodayYYYYMMDD()) {
             return parsed;
         }
-    } catch (e) {
+    } catch {
         return null;
     }
     return null;
 };
 
-// NEW: Helper to get calendar cache synchronously
 export const getCalendarCache = (month: number, year: number): PrayerData[] | null => {
     const cacheKey = `${CALENDAR_CACHE_KEY}_${month}_${year}`;
-    const cached = localStorage.getItem(cacheKey);
-    if (!cached) return null;
-    
     try {
+        const cached = localStorage.getItem(cacheKey);
+        if (!cached) return null;
         const parsed = JSON.parse(cached) as CachedCalendarData;
         return parsed.data;
-    } catch (e) {
+    } catch {
         return null;
     }
 };
 
 export const savePrayerCache = (data: PrayerData, city: string) => {
-    const today = new Date().toISOString().split('T')[0];
     const cache: CachedPrayerData = {
         data,
-        date: today,
+        date: getLocalTodayYYYYMMDD(),
         city
     };
-    localStorage.setItem(PRAYER_CACHE_KEY, JSON.stringify(cache));
+    try {
+        localStorage.setItem(PRAYER_CACHE_KEY, JSON.stringify(cache));
+    } catch {
+        // Ignore storage quota errors
+    }
 };
 
 // --- QIBLA CALCULATION ---
@@ -194,30 +208,27 @@ export const getNextPrayer = (timings: PrayerTimes): { name: string; time: strin
     let minDiff = Infinity;
     let foundToday = false;
 
-    // Check today's prayers
     for (const p of prayerNames) {
         const timeStr = timings[p];
-        if (!timeStr) continue;
+        const hm = parseHourMinute(timeStr);
+        if (!hm) continue;
         
-        const [h, m] = timeStr.split(':').map(Number);
-        const prayerMinutes = h * 60 + m;
+        const prayerMinutes = hm[0] * 60 + hm[1];
         
         if (prayerMinutes > currentMinutes) {
             nextPrayerName = p;
-            nextPrayerTimeStr = timeStr;
+            nextPrayerTimeStr = `${String(hm[0]).padStart(2, '0')}:${String(hm[1]).padStart(2, '0')}`;
             minDiff = prayerMinutes - currentMinutes;
             foundToday = true;
-            break; // Found the earliest next prayer
+            break;
         }
     }
 
-    // If not found today, it must be Fajr tomorrow
     if (!foundToday) {
         nextPrayerName = 'Fajr';
-        nextPrayerTimeStr = timings['Fajr'];
-        const [h, m] = nextPrayerTimeStr.split(':').map(Number);
-        const prayerMinutes = h * 60 + m;
-        // Minutes until midnight + minutes from midnight to Fajr
+        const hm = parseHourMinute(timings['Fajr']) || [4, 30];
+        nextPrayerTimeStr = `${String(hm[0]).padStart(2, '0')}:${String(hm[1]).padStart(2, '0')}`;
+        const prayerMinutes = hm[0] * 60 + hm[1];
         const minutesUntilMidnight = (24 * 60) - currentMinutes;
         minDiff = minutesUntilMidnight + prayerMinutes;
     }

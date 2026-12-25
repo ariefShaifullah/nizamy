@@ -5,28 +5,25 @@
  * GET /api/auth.php → Validate token
  */
 
-// 1. FORCE ERROR DISPLAY (Remove or set to 0 once everything works perfectly)
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+ini_set('display_errors', 0);
+ini_set('display_startup_errors', 0);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/config.php';
 setCorsHeaders();
+header('Cache-Control: no-store');
 
 $method = $_SERVER['REQUEST_METHOD'];
 
-// 2. WRAP DATABASE FETCH IN A TRY-CATCH TO PREVENT SILENT 500 CRASHES
 try {
     $db = getDB();
     if (!$db) {
-        throw new Exception("getDB() returned null. Check your database credentials in config.php.");
+        throw new Exception('Database handle unavailable.');
     }
 } catch (Exception $e) {
+    error_log('auth.php DB error: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode([
-        'error' => 'Database Connection Error',
-        'message' => $e->getMessage()
-    ]);
+    echo json_encode(['error' => 'Database connection error']);
     exit;
 }
 
@@ -50,10 +47,14 @@ function handleLogin($db)
     $windowSeconds = 900;
 
     $attempts = [];
-    if (file_exists($rateLimitFile)) {
-        $attempts = json_decode(file_get_contents($rateLimitFile), true) ?: [];
-        $attempts = array_filter($attempts, fn($t) => $t > time() - $windowSeconds);
+    $fp = @fopen($rateLimitFile, 'c+');
+    if ($fp && flock($fp, LOCK_EX)) {
+        $raw = stream_get_contents($fp);
+        $attempts = json_decode($raw ?: '[]', true) ?: [];
+        $attempts = array_values(array_filter($attempts, fn($t) => $t > time() - $windowSeconds));
+        flock($fp, LOCK_UN);
     }
+    if ($fp) fclose($fp);
 
     if (count($attempts) >= $maxAttempts) {
         $retryAfter = max($attempts) + $windowSeconds - time();
@@ -62,33 +63,53 @@ function handleLogin($db)
     }
 
     $input = json_decode(file_get_contents('php://input'), true);
-    if (!$input || empty($input['username']) || empty($input['password'])) {
+    if (
+        !is_array($input) ||
+        !is_string($input['username'] ?? null) ||
+        !is_string($input['password'] ?? null) ||
+        trim($input['username']) === '' ||
+        $input['password'] === ''
+    ) {
         jsonResponse(['error' => 'Username dan password wajib diisi'], 400);
     }
 
-    // Prepare and fetch user
     $stmt = $db->prepare("SELECT * FROM admin_users WHERE username = ?");
-    $stmt->execute([$input['username']]);
+    $stmt->execute([trim($input['username'])]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // 3. AUTOMATIC COLUMN DETECTION
-    // This looks for either 'password_hash' OR 'password' so it won't crash your server!
-    $db_password_hash = null;
+    $dummyHash = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+    $db_password_hash = $dummyHash;
     if ($user) {
         if (isset($user['password_hash'])) {
             $db_password_hash = $user['password_hash'];
         } elseif (isset($user['password'])) {
             $db_password_hash = $user['password'];
         } else {
-            jsonResponse(['error' => 'Server Configuration Error: Column password or password_hash not found in database table.'], 500);
+            error_log('auth.php: missing password column in admin_users');
+            jsonResponse(['error' => 'Server error'], 500);
         }
     }
 
-    // Verify Password against the detected column
-    if (!$user || !password_verify($input['password'], $db_password_hash)) {
-        $attempts[] = time();
-        file_put_contents($rateLimitFile, json_encode(array_values($attempts)));
+    $passwordOk = password_verify($input['password'], $db_password_hash);
+    if (!$user || !$passwordOk) {
+        $fp = @fopen($rateLimitFile, 'c+');
+        if ($fp && flock($fp, LOCK_EX)) {
+            $raw = stream_get_contents($fp);
+            $latest = json_decode($raw ?: '[]', true) ?: [];
+            $latest = array_values(array_filter($latest, fn($t) => $t > time() - $windowSeconds));
+            $latest[] = time();
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, json_encode($latest));
+            flock($fp, LOCK_UN);
+        }
+        if ($fp) fclose($fp);
         jsonResponse(['error' => 'Username atau password salah'], 401);
+    }
+
+    if (API_SECRET === '') {
+        error_log('auth.php: API_SECRET is not configured');
+        jsonResponse(['error' => 'Server error'], 500);
     }
 
     // Clear rate limit on success

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DOMPurify from 'dompurify';
 import { FaArrowLeft } from 'react-icons/fa';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
@@ -91,7 +92,18 @@ export default function PostEditor({ post, onBack }: { post: Post | null; onBack
             {preview ? (
               <div className="p-4 md:p-8 rounded-lg min-h-[300px] prose prose-slate dark:prose-invert max-w-none"
                 style={{ background: 'var(--admin-editor-bg)', border: '1px solid var(--admin-border)', color: 'var(--admin-editor-text)' }}
-                dangerouslySetInnerHTML={{ __html: form.content }} />
+                dangerouslySetInnerHTML={{
+                  __html: DOMPurify.sanitize(form.content, {
+                    ALLOWED_TAGS: [
+                      'h2', 'h3', 'h4', 'h5', 'h6',
+                      'p', 'br', 'b', 'i', 'strong', 'em', 'u', 's',
+                      'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
+                      'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+                      'div', 'span',
+                    ],
+                    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'rel'],
+                  }),
+                }} />
             ) : (
               <div className="rounded-lg admin-editor">
                 <ReactQuill

@@ -51,12 +51,6 @@ if (empty(DB_NAME) || empty(DB_USER)) {
 	}
 	echo json_encode([
 		'error' => 'Database not configured',
-		'hint' => 'Check if api/.env exists with DB_NAME and DB_USER',
-		'debug' => [
-			'env_exists' => file_exists(__DIR__ . '/.env'),
-			'db_name_set' => !empty(DB_NAME),
-			'db_user_set' => !empty(DB_USER),
-		]
 	]);
 	exit;
 }
@@ -129,12 +123,16 @@ function jsonResponse(array $data, int $code = 200): void
 
 function requireAuth(): void
 {
+	if (API_SECRET === '') {
+		error_log('requireAuth: API_SECRET is not configured');
+		jsonResponse(['error' => 'Server error'], 500);
+	}
 	$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 	if (!$authHeader || !str_starts_with($authHeader, 'Bearer ')) {
 		jsonResponse(['error' => 'Unauthorized'], 401);
 	}
 	$token = substr($authHeader, 7);
-	if ($token !== API_SECRET) {
+	if ($token === '' || !hash_equals(API_SECRET, $token)) {
 		jsonResponse(['error' => 'Invalid token'], 403);
 	}
 }

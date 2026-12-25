@@ -1,6 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import type { CalculationResult, HeirResult } from '../../../types.ts';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Label } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { FIQH_DEFINITIONS } from '../constants.ts';
 import { formatCurrency } from '../../../utils.ts';
 import { exportFaraidhPdf } from '../logic/pdf-export.ts';
@@ -173,30 +174,62 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ result }) => {
   return (
     <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-xl shadow-blue-100/20 dark:shadow-none border border-slate-100 dark:border-slate-700 relative transition-colors overflow-hidden">
       {/* Header Result */}
-      <div className="p-6 bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="p-6 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h3 className="text-xl font-black text-slate-800 dark:text-white flex items-center">
-            <span className="w-2 h-2 bg-blue-500 rounded-full mr-2.5 animate-pulse"></span>
-            Ringkasan
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            Ringkasan Pembagian
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 ml-4 font-mono">
-            Asal Masalah: <strong className="text-slate-700 dark:text-slate-300">{result.aslAlMasalah}</strong> &rarr; <strong className="text-blue-600 dark:text-blue-400">{result.finalDenominator}</strong>
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 font-mono">
+            Asal Masalah: <strong className="text-slate-800 dark:text-slate-200">{result.aslAlMasalah}</strong> &rarr; <strong className="text-teal-700 dark:text-teal-400">{result.finalDenominator}</strong>
           </p>
         </div>
         <button
+          type="button"
           onClick={() => exportFaraidhPdf(result)}
-          className="flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+          className="inline-flex items-center min-h-11 px-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
         >
-          <span className="text-red-500 mr-2"><FaFilePdf /></span>
+          <span className="text-red-600 mr-2" aria-hidden="true"><FaFilePdf /></span>
           Unduh PDF
         </button>
       </div>
 
       <div className="p-6">
+        {/* Batas Wewenang & Posisi Rujukan */}
+        <div className="mb-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-950 dark:text-amber-100">
+          <p className="font-bold mb-1">Batas Wewenang &amp; Rujukan Fikih</p>
+          <p className="text-xs leading-relaxed">
+            Hasil ini adalah <strong>alat hitung simulasi</strong> berbasis Fiqih Mawaris arus utama (Jumhur / Mazhab Syafi&apos;i), bukan fatwa final atau penetapan Pengadilan Agama. Untuk kasus sengketa, anak angkat, atau ahli waris pengganti (KHI Pasal 185), konfirmasikan dengan ustadz ahli faraidh atau Pengadilan Agama setempat.
+          </p>
+        </div>
+
+        {/* Audit Trail 4 Tahap */}
+        <div className="mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-3">
+            Audit Langkah Perhitungan
+          </h4>
+          <ol className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-decimal pl-4">
+            <li>
+              <strong>Harta bersih:</strong> {formatCurrency(result.estate)} bruto
+              {result.utang > 0 ? ` - ${formatCurrency(result.utang)} utang` : ''}
+              {result.wasiat > 0 ? ` - ${formatCurrency(result.wasiat)} wasiat (maks 1/3)` : ''}
+              {' = '}<strong>{formatCurrency(result.netEstate)}</strong>
+            </li>
+            <li>
+              <strong>Penyaringan penghalang (Hajb):</strong>{' '}
+              {result.heirResults.filter(h => h.isBlocked).length} kelompok ahli waris terhalang (mahjub).
+            </li>
+            <li>
+              <strong>Bagian pasti (Furudh):</strong> Asal masalah awal <strong>{result.aslAlMasalah}</strong>.
+            </li>
+            <li>
+              <strong>Ashabah / koreksi akhir:</strong> Penyebut akhir <strong>{result.finalDenominator}</strong>.
+            </li>
+          </ol>
+        </div>
+
         {/* Total Estate Card */}
-        <div className="bg-linear-to-r from-blue-600 to-indigo-600 dark:from-blue-700 dark:to-indigo-900 p-6 rounded-2xl text-white shadow-lg shadow-blue-500/20 dark:shadow-none mb-8 relative overflow-hidden">
-          <div className="absolute -right-6 -top-6 bg-white/10 w-32 h-32 rounded-full blur-3xl"></div>
-          <p className="text-blue-100 text-xs font-bold mb-1 uppercase tracking-widest opacity-80">Harta Dibagi (Bersih)</p>
+        <div className="bg-teal-700 dark:bg-teal-800 p-6 rounded-2xl text-white mb-8">
+          <p className="text-teal-100 text-xs font-bold mb-1 uppercase tracking-wider">Harta Dibagi (Bersih)</p>
           <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">{formatCurrency(result.netEstate)}</p>
           {(result.wasiat > 0 || result.utang > 0) && (
             <div className="mt-3 flex flex-wrap gap-3 text-xs text-blue-100">
@@ -290,14 +323,28 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ result }) => {
 
           {/* Cards List */}
           <div>
-            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 pb-2">
-              <div className="mr-2 text-slate-400" ><FaBookOpen /></div> Rincian & Dalil
+            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 pb-2">
+              <span className="mr-2 text-slate-500" aria-hidden="true"><FaBookOpen /></span> Rincian &amp; Dalil
             </h4>
-            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
+            <div className="space-y-4">
               {result.heirResults.map((heir, idx) => (
                 <HeirResultCard key={idx} heir={heir} />
               ))}
             </div>
+          </div>
+
+          {/* Jembatan Alami ke Mushaf */}
+          <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Pelajari dalil langsung dari Al-Quran</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Baca QS. An-Nisa&apos; ayat 11, 12, dan 176 beserta tafsir Kemenag RI.</p>
+            </div>
+            <Link
+              to="/mushaf/?surah=4&ayah=11"
+              className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold whitespace-nowrap transition-colors"
+            >
+              Buka QS. An-Nisa&apos;: 11
+            </Link>
           </div>
         </div>
         )}

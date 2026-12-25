@@ -16,17 +16,18 @@ interface ZakatTabLayoutProps {
 }
 
 const ViewSummaryButton = ({ onClick }: { onClick: () => void }) => (
-    <div className="hidden md:flex mt-8 pt-4 border-t border-slate-100 dark:border-slate-700 flex-col md:flex-row justify-between items-center gap-4">
-        <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 italic flex items-center order-2 md:order-1">
-            <span className="icon-wrapper w-4 h-4 mr-1 text-emerald-500"><FaCheck /></span>
-            Otomatis tersimpan.
+    <div className="hidden lg:flex mt-8 pt-4 border-t border-slate-100 dark:border-slate-700 flex-col md:flex-row justify-between items-center gap-4">
+        <p className="text-xs md:text-sm text-slate-600 dark:text-slate-300 flex items-center order-2 md:order-1">
+            <span className="icon-wrapper w-4 h-4 mr-1.5 text-teal-700 dark:text-teal-400" aria-hidden="true"><FaCheck /></span>
+            Tersimpan otomatis di perangkat Anda.
         </p>
         <button
+            type="button"
             onClick={onClick}
-            className="order-1 md:order-2 w-full md:w-auto group flex items-center justify-center px-6 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200/50 dark:shadow-emerald-900/50 font-bold text-sm active:scale-95"
+            className="order-1 md:order-2 w-full md:w-auto flex items-center justify-center min-h-11 px-6 bg-teal-700 text-white rounded-xl hover:bg-teal-800 transition-colors font-bold text-sm"
         >
             Lihat Hasil
-            <span className="icon-wrapper w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform"><FaArrowRight /></span>
+            <span className="icon-wrapper w-4 h-4 ml-2" aria-hidden="true"><FaArrowRight /></span>
         </button>
     </div>
 );
@@ -56,6 +57,62 @@ interface TabProps {
     onChange: (key: keyof ZakatState, value: any) => void;
     onNext: () => void;
 }
+
+export const IncomeView: React.FC<TabProps> = ({ state, settings, onChange, onNext }) => {
+    const isMonthly = (state.incomePeriod || 'monthly') === 'monthly';
+    const gross = (state.incomeMonthly || 0) + (state.incomeBonus || 0);
+    const net = Math.max(0, gross - (state.incomeExpenses || 0));
+    const nisab = isMonthly ? Math.round((85 * settings.goldPrice) / 12) : 85 * settings.goldPrice;
+
+    return (
+        <ZakatTabLayout
+            title="Zakat Penghasilan (Profesi)"
+            subtitle="Hitung zakat atas gaji, honorarium, atau penghasilan rutin dengan tarif 2,5%."
+            onNext={onNext}
+        >
+            <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl w-fit">
+                <button
+                    type="button"
+                    onClick={() => onChange('incomePeriod', 'monthly')}
+                    className={`min-h-11 px-4 rounded-lg text-sm font-semibold transition-colors ${isMonthly ? 'bg-teal-700 text-white' : 'text-slate-700 dark:text-slate-300'}`}
+                >
+                    Bulanan
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onChange('incomePeriod', 'yearly')}
+                    className={`min-h-11 px-4 rounded-lg text-sm font-semibold transition-colors ${!isMonthly ? 'bg-teal-700 text-white' : 'text-slate-700 dark:text-slate-300'}`}
+                >
+                    Tahunan
+                </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ZakatInputField
+                    label={isMonthly ? 'Penghasilan / Gaji per Bulan' : 'Total Penghasilan per Tahun'}
+                    value={state.incomeMonthly || 0}
+                    onChange={(v) => onChange('incomeMonthly', v)}
+                />
+                <ZakatInputField
+                    label={isMonthly ? 'Bonus / Pendapatan Lain' : 'THR / Bonus Tahunan'}
+                    value={state.incomeBonus || 0}
+                    onChange={(v) => onChange('incomeBonus', v)}
+                />
+                <ZakatInputField
+                    label="Kebutuhan Pokok / Utang Jatuh Tempo"
+                    value={state.incomeExpenses || 0}
+                    onChange={(v) => onChange('incomeExpenses', v)}
+                />
+            </div>
+
+            <NisabStatus value={net} nisab={nisab} label="Penghasilan Bersih" />
+
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+                <strong>Catatan rujukan &amp; khilafiyah:</strong> Perhitungan ini memakai acuan BAZNAS/MUI (nisab 85 gram emas per tahun atau 1/12 per bulan, tarif 2,5%). Sebagian ulama klasik menghitung sisa penghasilan bersama Zakat Maal setelah haul satu tahun, dan sebagian menggunakan qiyas 524 kg beras.
+            </div>
+        </ZakatTabLayout>
+    );
+};
 
 export const FitrahView: React.FC<TabProps> = ({ state, onChange, onNext }) => (
     <ZakatTabLayout 

@@ -27,6 +27,12 @@ export interface ZakatState {
   otherAssets: number; // Rent, etc.
   debts: number; // Hutang jatuh tempo
 
+  // Penghasilan / Profesi (BAZNAS / MUI)
+  incomeMonthly: number;
+  incomeBonus: number;
+  incomeExpenses: number;
+  incomePeriod: 'monthly' | 'yearly';
+
   // Rikaz (Temuan/Hadiah)
   rikazValue: number;
 

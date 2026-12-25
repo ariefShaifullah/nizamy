@@ -26,8 +26,6 @@ export const PrayerScheduleList: React.FC<PrayerScheduleListProps> = ({ data, mo
         // Monday (1) & Thursday (4)
         const dayName = item.date.gregorian.weekday.en.toLowerCase();
         if (dayName === 'monday' || dayName === 'thursday') return 'senin-kamis';
-
-        if (dayName === 'monday' || dayName === 'thursday') return 'senin-kamis';
         return 'none';
     };
 
@@ -78,7 +76,7 @@ export const PrayerScheduleList: React.FC<PrayerScheduleListProps> = ({ data, mo
                 return (
                     <div
                         key={idx}
-                        ref={el => itemRefs.current[itemDateStr] = el}
+                        ref={el => { itemRefs.current[itemDateStr] = el; }}
                         className={`rounded-2xl p-4 border transition-all ${isToday
                             ? 'bg-white dark:bg-slate-800 border-indigo-500 shadow-md ring-1 ring-indigo-500/20'
                             : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'

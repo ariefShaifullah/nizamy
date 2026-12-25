@@ -178,25 +178,31 @@ export const HedeReport: React.FC<HedeReportProps> = ({
     ];
 
     const TabNavigation = () => (
-        <div id="hede-tab-navigation" className="p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl gap-1 sticky top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-24 z-navigation flex">
-            {TABS.map(tab => (
-                <button
-                    key={tab.id}
-                    id={`hede-tab-${tab.id}`}
-                    onClick={() => setActiveTab(tab.id as ReportTab)}
-                    className={`flex-1 py-3 px-3 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 ${
-                        activeTab === tab.id
-                        ? 'bg-white dark:bg-slate-700 text-purple-600 dark:text-purple-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
-                        : 'text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800'
-                    }`}
-                >
-                    <span className="icon-wrapper w-4 h-4 shrink-0">{tab.icon}</span>
-                    <span className={`${activeTab === tab.id ? 'inline' : 'hidden md:inline'}`}>
-                        {activeTab === tab.id ? tab.label : ''}
+        <div className="space-y-4">
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+                <strong>Batas Wewenang &amp; Rujukan:</strong> Hasil Cek Finansial ini adalah <strong>alat refleksi mandiri</strong> berdasarkan kaidah umum Fiqih Muamalah dan Fatwa DSN-MUI, bukan fatwa final. Pada isu dengan perbedaan pendapat (misalnya bank, asuransi, atau e-wallet), konsultasikan situasi spesifik Anda dengan ustadz ahli muamalah.
+            </div>
+            <div id="hede-tab-navigation" className="p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl gap-1 sticky top-[calc(var(--app-header-height)+env(safe-area-inset-top))] z-sticky flex border border-slate-200 dark:border-slate-800">
+                {TABS.map(tab => (
+                    <button
+                        type="button"
+                        key={tab.id}
+                        id={`hede-tab-${tab.id}`}
+                        onClick={() => setActiveTab(tab.id as ReportTab)}
+                        className={`flex-1 min-h-11 py-2.5 px-3 rounded-xl text-xs md:text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+                            activeTab === tab.id
+                            ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <span className="icon-wrapper w-4 h-4 shrink-0" aria-hidden="true">{tab.icon}</span>
+                        <span className={`${activeTab === tab.id ? 'inline' : 'hidden md:inline'}`}>
+                            {activeTab === tab.id ? tab.label : ''}
                         <span className="hidden sm:inline">{activeTab !== tab.id ? tab.label : ''}</span>
                     </span>
                 </button>
             ))}
+            </div>
         </div>
     );
 
@@ -289,7 +295,7 @@ export const HedeReport: React.FC<HedeReportProps> = ({
                                             <span className="icon-wrapper w-6 h-6 flex items-center justify-center">{item.icon}</span>
                                         </div>
                                         <span className="font-bold text-slate-700 dark:text-slate-200 text-sm leading-tight">{item.title}</span>
-                                        <span className="text--[10px] text-slate-400 mt-1">{item.subtitle}</span>
+                                        <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">{item.subtitle}</span>
                                         <span className={`mt-3 text-xs font-bold ${getToolkitColorClasses(item.color).split(' ')[1]} flex items-center gap-1`}><span className="icon-wrapper w-3 h-3 flex items-center justify-center"><FaDownload /></span> Unduh</span>
                                     </button>
                                 ))}

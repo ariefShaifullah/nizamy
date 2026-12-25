@@ -92,9 +92,12 @@ const MushafAppContent: React.FC = () => {
         return `Juz ${session.id}`;
     }, [session]);
 
+    // Keep dynamic title only when a specific surah or juz is open;
+    // default /mushaf/ title is managed by <PageHead />.
     useEffect(() => {
-        document.title = `${currentSurahName} - NIZAMY`;
-    }, [currentSurahName]);
+        if (!session) return;
+        document.title = `${currentSurahName} | NIZAMY`;
+    }, [session, currentSurahName]);
 
     // Tutorial Check
     useEffect(() => {

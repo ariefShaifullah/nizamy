@@ -616,7 +616,7 @@ export const AddItem: React.FC<AddItemProps> = ({
 
       {isSelectorOpen && (
         <div
-          className="fixed inset-0 z-60 bg-slate-900/50 flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in"
+          className="fixed inset-0 z-modal bg-slate-900/50 flex items-end md:items-center justify-center p-0 md:p-4 animate-fade-in"
           onClick={(event) => {
             if (event.target === event.currentTarget) setIsSelectorOpen(false);
           }}

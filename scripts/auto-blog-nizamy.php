@@ -3,7 +3,7 @@
  * NIZAMY — Auto Blog Generator
  * Generates SEO-optimized Islamic finance/inheritance articles using Gemini AI + Unsplash photos
  * 
- * Cron: 0 8 * * 2,5 /usr/local/bin/php /home/darilote/nizamy.com/scripts/auto-blog-nizamy.php >> /home/darilote/logs/blog-gen.log 2>&1
+ * Cron: 0 8 * * 2,5 /usr/local/bin/php /path/to/nizamy/scripts/auto-blog-nizamy.php >> /path/to/logs/blog-gen.log 2>&1
  * 
  * Setup:
  * 1. Add GEMINI_API_KEY and UNSPLASH_KEY to /api/.env
@@ -16,12 +16,12 @@
 // ini_set('display_startup_errors', 1);
 // error_reporting(E_ALL);
 
-// // Prevent web access — this script is CLI only
-// if (php_sapi_name() !== 'cli' && !defined('STDIN')) {
-// 	http_response_code(403);
-// 	echo "Forbidden";
-// 	exit(1);
-// }
+// Prevent web access: this script is CLI only.
+if (php_sapi_name() !== 'cli' && !defined('STDIN')) {
+	http_response_code(403);
+	echo "Forbidden";
+	exit(1);
+}
 
 require_once __DIR__ . '/../api/config.php';
 
@@ -130,7 +130,7 @@ function callGeminiAPI($prompt)
 	$attempt = 0;
 
 	while ($attempt < $maxRetries) {
-		$ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . GEMINI_API_KEY);
+		$ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent");
 		curl_setopt_array($ch, [
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_POST => true,
@@ -138,8 +138,11 @@ function callGeminiAPI($prompt)
 				'contents' => [['parts' => [['text' => $prompt]]]],
 				'generationConfig' => ['response_mime_type' => 'application/json']
 			]),
-			CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-			CURLOPT_SSL_VERIFYPEER => false,
+			CURLOPT_HTTPHEADER => [
+				'Content-Type: application/json',
+				'x-goog-api-key: ' . GEMINI_API_KEY,
+			],
+			CURLOPT_SSL_VERIFYPEER => true,
 			CURLOPT_TIMEOUT => 90
 		]);
 
@@ -177,7 +180,7 @@ function getUnsplashImage($query, $db)
 		CURLOPT_RETURNTRANSFER => true,
 		CURLOPT_HTTPHEADER => ['Authorization: Client-ID ' . UNSPLASH_KEY],
 		CURLOPT_USERAGENT => 'NIZAMY-Blog/1.0',
-		CURLOPT_SSL_VERIFYPEER => false,
+		CURLOPT_SSL_VERIFYPEER => true,
 		CURLOPT_TIMEOUT => 30
 	]);
 
@@ -209,7 +212,7 @@ function getUnsplashImage($query, $db)
 		curl_setopt_array($ch, [
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_HTTPHEADER => ['Authorization: Client-ID ' . UNSPLASH_KEY],
-			CURLOPT_SSL_VERIFYPEER => false
+			CURLOPT_SSL_VERIFYPEER => true
 		]);
 		curl_exec($ch);
 	}
@@ -278,7 +281,7 @@ function scrapeWebPage($url)
 		CURLOPT_FOLLOWLOCATION => true,
 		CURLOPT_MAXREDIRS => 5,
 		CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 NIZAMY-Blog/1.0',
-		CURLOPT_SSL_VERIFYPEER => false,
+		CURLOPT_SSL_VERIFYPEER => true,
 		CURLOPT_TIMEOUT => 25
 	]);
 
@@ -766,12 +769,12 @@ CREATE TABLE IF NOT EXISTS unsplash_history (
 CRON SETUP — cPanel → Cron Jobs:
 ============================================================
 
-0 8 * * 2,5 /usr/local/bin/php /home/darilote/nizamy.com/scripts/auto-blog-nizamy.php >> /home/darilote/logs/blog-gen.log 2>&1
+0 8 * * 2,5 /usr/local/bin/php /path/to/nizamy/scripts/auto-blog-nizamy.php >> /path/to/logs/blog-gen.log 2>&1
 
 (Runs every Tuesday & Friday at 08:00 server time)
 
 Create the log directory first:
-  mkdir -p /home/darilote/logs && touch /home/darilote/logs/blog-gen.log
+  mkdir -p /path/to/logs && touch /path/to/logs/blog-gen.log
 
 ============================================================
 ENV ADDITIONS — Add to /api/.env:

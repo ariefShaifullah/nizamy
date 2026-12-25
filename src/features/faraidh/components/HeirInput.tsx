@@ -53,20 +53,21 @@ export const HeirInput: React.FC<HeirInputProps> = React.memo(({ label, heirKey 
           </span>
       </div>
       
-      <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg">
+      <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
         <button
+          type="button"
           onClick={onDecrement}
           className={`
-            w-8 h-8 flex items-center justify-center rounded-md transition-all duration-200 active:scale-90 focus:outline-none
+            w-11 h-11 flex items-center justify-center rounded-lg transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600
             ${count === 0 
-              ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed' 
-              : 'bg-white dark:bg-slate-800 text-red-500 shadow-sm hover:text-red-600'
+              ? 'text-slate-400 dark:text-slate-600 cursor-not-allowed' 
+              : 'bg-white dark:bg-slate-800 text-red-600 border border-slate-200 dark:border-slate-700 hover:text-red-700'
             }
           `}
           disabled={count === 0}
           aria-label={`Kurangi jumlah ${label}`}
         >
-          <span className="text-[10px]"><FaMinus /></span>
+          <span className="text-xs" aria-hidden="true"><FaMinus /></span>
         </button>
         
         <input
@@ -75,20 +76,22 @@ export const HeirInput: React.FC<HeirInputProps> = React.memo(({ label, heirKey 
             value={count === 0 ? '' : count}
             onChange={onManualChange}
             placeholder="0"
+            aria-label={`Jumlah ${label}`}
             className={`
-                w-10 text-center font-mono text-base font-bold bg-transparent outline-none
+                w-11 min-h-11 text-center font-mono text-base font-bold bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg
                 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none
-                placeholder-slate-300 dark:placeholder-slate-600
-                ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'}
+                placeholder-slate-400 dark:placeholder-slate-600
+                ${isActive ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-200'}
             `}
         />
         
         <button
+          type="button"
           onClick={onIncrement}
-          className="w-8 h-8 flex items-center justify-center rounded-md bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm hover:text-blue-700 active:scale-90 transition-all duration-200"
+          className="w-11 h-11 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-teal-950/40 active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
           aria-label={`Tambah jumlah ${label}`}
         >
-          <span className="text-[10px]"><FaPlus /></span>
+          <span className="text-xs" aria-hidden="true"><FaPlus /></span>
         </button>
       </div>
     </div>

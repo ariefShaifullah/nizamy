@@ -46,29 +46,11 @@ const CelebrationOverlay = ({ onDismiss }: { onDismiss: () => void }) => {
     }, [onDismiss]);
 
     return (
-        <div className="fixed inset-0 z-notification pointer-events-none flex items-center justify-center overflow-hidden">
-            <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px] animate-fade-in"></div>
-            <div className="relative animate-bounce-slow text-center">
-                <div className="text-9xl filter drop-shadow-2xl animate-pulse">🎉</div>
-                <h2 className="text-4xl md:text-6xl font-black text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)] mt-4 tracking-tighter">
-                    SEMPURNA!
-                </h2>
-                <p className="text-white/90 font-bold text-lg mt-2 drop-shadow-md">Istiqomah terus ya!</p>
+        <div className="fixed bottom-24 left-4 right-4 z-notification pointer-events-none flex justify-center">
+            <div className="bg-teal-700 text-white px-5 py-3 rounded-xl shadow-lg border border-teal-600 text-center max-w-sm">
+                <p className="font-bold text-sm">Seluruh target hari ini tercapai</p>
+                <p className="text-xs text-teal-100 mt-0.5">Semoga Allah memudahkan istiqomah Anda.</p>
             </div>
-            {/* Simple CSS Particles */}
-            {[...Array(20)].map((_, i) => (
-                <div
-                    key={i}
-                    className="absolute w-3 h-3 rounded-full animate-ping"
-                    style={{
-                        top: `${Math.random() * 100}%`,
-                        left: `${Math.random() * 100}%`,
-                        backgroundColor: ['#34d399', '#f472b6', '#60a5fa', '#fbbf24'][Math.floor(Math.random() * 4)],
-                        animationDuration: `${0.5 + Math.random()}s`,
-                        animationDelay: `${Math.random()}s`
-                    }}
-                ></div>
-            ))}
         </div>
     );
 };
@@ -345,16 +327,16 @@ export const AmalYaumiApp: React.FC = () => {
                                 </p>
 
                                 {/* Date Navigation (Pill) */}
-                                <div className="mt-6 flex items-center justify-between bg-black/20 rounded-full p-1.5 border border-white/5 backdrop-blur-sm">
-                                    <button onClick={() => changeDate(-1)} className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors text-slate-300 hover:text-white">
-                                        <FaChevronLeft size={12} />
+                                <div className="mt-6 flex items-center justify-between bg-black/20 rounded-full p-1 border border-white/10">
+                                    <button type="button" onClick={() => changeDate(-1)} aria-label="Hari sebelumnya" className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors text-slate-200 hover:text-white">
+                                        <FaChevronLeft size={12} aria-hidden="true" />
                                     </button>
-                                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
-                                        <span className="text-indigo-400"><FaCalendarAlt /></span>
+                                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
+                                        <span className="text-teal-300" aria-hidden="true"><FaCalendarAlt /></span>
                                         {isToday ? "Hari Ini" : "Arsip"}
                                     </div>
-                                    <button onClick={() => changeDate(1)} disabled={isToday} className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isToday ? 'text-slate-700 cursor-not-allowed' : 'text-slate-300 hover:text-white hover:bg-white/10'}`}>
-                                        <FaChevronRight size={12} />
+                                    <button type="button" onClick={() => changeDate(1)} disabled={isToday} aria-label="Hari berikutnya" className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${isToday ? 'text-slate-600 cursor-not-allowed' : 'text-slate-200 hover:text-white hover:bg-white/10'}`}>
+                                        <FaChevronRight size={12} aria-hidden="true" />
                                     </button>
                                 </div>
                             </div>
@@ -363,10 +345,11 @@ export const AmalYaumiApp: React.FC = () => {
                         {/* 2. Quick Actions */}
                         {isToday && completionPercent < 100 && (
                             <button
+                                type="button"
                                 onClick={markAllFardhu}
-                                className="w-full py-4 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-3 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 hover:border-indigo-200 dark:hover:border-indigo-800 hover:text-indigo-700 dark:hover:text-indigo-400 transition-all active:scale-[0.98]"
+                                className="w-full min-h-12 py-3.5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-3 hover:bg-teal-50 dark:hover:bg-teal-950/30 hover:border-teal-300 dark:hover:border-teal-800 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
                             >
-                                <span className="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 rounded-lg text-indigo-600 dark:text-indigo-400"><FaCheckDouble /></span>
+                                <span className="p-1.5 bg-teal-50 dark:bg-teal-900/50 rounded-lg text-teal-700 dark:text-teal-300" aria-hidden="true"><FaCheckDouble /></span>
                                 Tandai Semua Fardhu
                             </button>
                         )}

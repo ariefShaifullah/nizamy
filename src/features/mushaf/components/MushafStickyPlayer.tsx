@@ -54,35 +54,43 @@ export const MushafStickyPlayer: React.FC<MushafStickyPlayerProps> = ({
                     </div>
 
                     {/* Controls */}
-                    <div className="flex items-center gap-2 md:gap-4">
+                    <div className="flex items-center gap-1 md:gap-3">
                         <button
+                            type="button"
                             onClick={onPrev}
-                            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors active:scale-90"
+                            aria-label="Ayat sebelumnya"
+                            className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-95"
                         >
-                            <FaStepBackward />
+                            <FaStepBackward aria-hidden="true" />
                         </button>
 
                         <button
+                            type="button"
                             onClick={onTogglePlay}
-                            className="w-12 h-12 bg-teal-600 text-white rounded-full flex items-center justify-center shadow-md hover:bg-teal-700 active:scale-95 transition-all"
+                            aria-label={isPlaying ? 'Jeda audio' : 'Putar audio'}
+                            className="w-12 h-12 bg-teal-700 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-teal-800 active:scale-95 transition-colors"
                         >
-                            {isPlaying ? <FaPause /> : <span className="ml-1 flex items-center justify-center"><FaPlay /></span>}
+                            {isPlaying ? <FaPause aria-hidden="true" /> : <span className="ml-0.5 flex items-center justify-center"><FaPlay aria-hidden="true" /></span>}
                         </button>
 
                         <button
+                            type="button"
                             onClick={onNext}
-                            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors active:scale-90"
+                            aria-label="Ayat berikutnya"
+                            className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-95"
                         >
-                            <FaStepForward />
+                            <FaStepForward aria-hidden="true" />
                         </button>
                     </div>
 
                     {/* Close */}
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors active:scale-90 ml-2 border-l border-slate-100 dark:border-slate-800"
+                        aria-label="Tutup pemutar audio"
+                        className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 transition-colors active:scale-95 ml-1 border-l border-slate-200 dark:border-slate-800"
                     >
-                        <FaTimes />
+                        <FaTimes aria-hidden="true" />
                     </button>
                 </div>
             </div>

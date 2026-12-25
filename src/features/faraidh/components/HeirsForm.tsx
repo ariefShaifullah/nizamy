@@ -341,28 +341,30 @@ export const HeirsForm: React.FC = React.memo(() => {
                     </div>
                 </div>
 
-                {/* 4. Desktop Action Buttons */}
-                <div className="hidden lg:flex items-center justify-end mt-4 gap-4">
+                {/* 4. Action Buttons (visible on desktop and mobile) */}
+                <div className="flex flex-wrap items-center justify-end mt-4 gap-3">
                     {totalHeirs > 0 && (
                         <button
+                            type="button"
                             onClick={() => {
                                 audioService.playClick();
                                 dispatch({ type: 'RESET' });
                             }}
-                            className="px-6 py-3.5 rounded-xl font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md flex items-center gap-2"
+                            className="min-h-11 px-5 rounded-xl font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-2"
                             disabled={isPending}
                         >
-                            <span className="icon-wrapper w-4 h-4"><FaRedo /></span> Reset
+                            <span className="icon-wrapper w-4 h-4" aria-hidden="true"><FaRedo /></span> Reset
                         </button>
                     )}
 
                     <button
+                        type="button"
                         onClick={() => {
                             audioService.playSuccess();
                             handleCalculate();
                         }}
                         disabled={isPending}
-                        className={`group relative flex items-center justify-center bg-indigo-600 text-white font-bold py-3.5 px-10 rounded-xl hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 dark:focus:ring-indigo-900 transition-all transform hover:-translate-y-1 shadow-xl shadow-indigo-500/30 disabled:bg-slate-300 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none`}
+                        className="hidden lg:flex items-center justify-center min-h-11 bg-teal-700 text-white font-bold py-3 px-10 rounded-xl hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 transition-colors disabled:bg-slate-300 disabled:cursor-not-allowed"
                     >
                         {isPending ? (
                             <>

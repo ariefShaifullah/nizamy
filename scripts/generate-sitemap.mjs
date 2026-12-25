@@ -8,7 +8,21 @@ const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, '../dist');
 const SITEMAP_PATH = path.join(DIST_DIR, 'sitemap.xml');
 
-// Static routes
+const escapeXml = (str) =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+const formatLastmod = (raw, fallback) => {
+  if (!raw) return fallback;
+  const s = String(raw).trim();
+  const datePart = s.includes('T') ? s.split('T')[0] : s.split(' ')[0];
+  return /^\d{4}-\d{2}-\d{2}$/.test(datePart) ? datePart : fallback;
+};
+
 const staticRoutes = [
   { path: '/', priority: 1.0, changefreq: 'weekly' },
   { path: '/faraidh/', priority: 0.9, changefreq: 'weekly' },
@@ -18,72 +32,79 @@ const staticRoutes = [
   { path: '/sholat/', priority: 0.7, changefreq: 'daily' },
   { path: '/hede/', priority: 0.7, changefreq: 'weekly' },
   { path: '/amal/', priority: 0.6, changefreq: 'weekly' },
-  { path: '/scanner/', priority: 0.6, changefreq: 'weekly' },
   { path: '/blog/', priority: 0.8, changefreq: 'daily' },
 ];
 
+async function fetchAllPublishedPosts() {
+  const collected = [];
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages && page <= 50) {
+    const res = await fetch(`https://nizamy.com/api/posts.php?page=${page}&per_page=20`);
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} on page ${page}`);
+    }
+    const data = await res.json();
+    if (!data || !Array.isArray(data.posts) || data.posts.length === 0) break;
+    for (const post of data.posts) {
+      if (post.status !== 'draft' && post.status !== 'archived' && post.slug) {
+        collected.push(post);
+      }
+    }
+    totalPages = data.pagination?.total_pages || 1;
+    page += 1;
+  }
+
+  return collected;
+}
+
 async function generateSitemap() {
-  console.log('Generating dynamic sitemap...');
-  
-  // Format current date as YYYY-MM-DD
+  console.log('Generating full sitemap...');
   const today = new Date().toISOString().split('T')[0];
 
-  let xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
-  // Add static routes
   for (const route of staticRoutes) {
     xml += `
   <url>
-    <loc>https://nizamy.com${route.path}</loc>
-    <lastmod>${today}</lastmod>
+    <loc>${escapeXml(`https://nizamy.com${route.path}`)}</loc>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
   </url>`;
   }
 
-  // Fetch blog posts
   try {
-    const res = await fetch('https://nizamy.com/api/posts.php?per_page=100'); // Fetch up to 100 posts for sitemap
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.posts && Array.isArray(data.posts)) {
-        console.log(`Fetched ${data.posts.length} blog posts for sitemap.`);
-        
-        for (const post of data.posts) {
-          // If status isn't explicitly draft or archived, include it (though API should filter this usually)
-          if (post.status !== 'draft' && post.status !== 'archived') {
-            const lastModDate = post.updated_at ? post.updated_at.split(' ')[0] : (post.published_at ? post.published_at.split(' ')[0] : today);
-            
-            xml += `
+    const posts = await fetchAllPublishedPosts();
+    console.log(`Fetched ${posts.length} published blog posts for sitemap.`);
+    const seen = new Set();
+
+    for (const post of posts) {
+      if (seen.has(post.slug)) continue;
+      seen.add(post.slug);
+      const lastmod = formatLastmod(post.updated_at || post.published_at, today);
+
+      xml += `
   <url>
-    <loc>https://nizamy.com/blog/${post.slug}</loc>
-    <lastmod>${lastModDate}</lastmod>
+    <loc>${escapeXml(`https://nizamy.com/blog/${post.slug}`)}</loc>
+    <lastmod>${escapeXml(lastmod)}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>`;
-          }
-        }
-      }
-    } else {
-      console.warn('Failed to fetch posts from API. Status:', res.status);
     }
   } catch (error) {
     console.error('Error fetching blog posts for sitemap:', error.message);
     console.log('Continuing with static routes only.');
   }
 
-  xml += `
-</urlset>
-`;
+  xml += '\n</urlset>\n';
 
-  // Write to dist/sitemap.xml (overwrites the static one copied from public/)
   if (!fs.existsSync(DIST_DIR)) {
     fs.mkdirSync(DIST_DIR, { recursive: true });
   }
-  
+
   fs.writeFileSync(SITEMAP_PATH, xml);
-  console.log('✅ Dynamic sitemap generated at dist/sitemap.xml');
+  console.log('Sitemap generated at dist/sitemap.xml');
 }
 
 generateSitemap();

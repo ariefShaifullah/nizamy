@@ -157,14 +157,14 @@ export const HedeWizard: React.FC<HedeWizardProps> = ({ onComplete, onCancel }) 
                 {/* Slim Progress Bar */}
                 <div className="h-1 w-full bg-slate-100 dark:bg-slate-800 absolute bottom-0">
                     <div 
-                        className="h-full bg-linear-to-r from-indigo-500 to-purple-600 transition-all duration-700 ease-out rounded-r-full shadow-[0_0_10px_rgba(99,102,241,0.5)]"
+                        className="h-full bg-teal-600 transition-all duration-500 ease-out rounded-r-full"
                         style={{ width: `${progress}%` }}
                     ></div>
                 </div>
             </header>
 
             {/* 2. Content Area */}
-            <main className="flex-1 px-5 md:px-8 py-8 md:py-12 flex flex-col w-full">
+            <div className="flex-1 px-5 md:px-8 py-8 md:py-12 flex flex-col w-full">
                 <div className={animationClass}>
                     
                     {/* Helper Toggle (Top Right of Question) */}
@@ -244,7 +244,7 @@ export const HedeWizard: React.FC<HedeWizardProps> = ({ onComplete, onCancel }) 
                         <span>Tip: Tekan angka <strong>1-{currentQuestion.options.length}</strong> pada keyboard untuk memilih cepat.</span>
                     </div>
                 </div>
-            </main>
+            </div>
         </div>
     );
 };

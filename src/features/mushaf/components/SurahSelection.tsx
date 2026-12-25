@@ -1,5 +1,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
+import DOMPurify from 'dompurify';
 import { useSurahData } from '../../../hooks/useSurahData.ts';
 import { FaSearch, FaArrowRight, FaBookmark, FaStar, FaTrash, FaCertificate, FaMosque, FaSpinner, FaTimes, FaList, FaBookOpen, FaLayerGroup } from 'react-icons/fa';
 import { useDebounce } from '../../../hooks/useDebounce.ts';
@@ -300,7 +301,12 @@ export const SurahSelection: React.FC<SurahSelectionProps> = ({
                                         <p
                                             className="font-arabic text-xl md:text-2xl text-slate-800 dark:text-slate-200 leading-loose"
                                             style={{ fontFamily: '"Amiri", serif' }}
-                                            dangerouslySetInnerHTML={{ __html: res.text }}
+                                            dangerouslySetInnerHTML={{
+                                                __html: DOMPurify.sanitize(res.text, {
+                                                    ALLOWED_TAGS: ['em', 'strong', 'mark', 'span'],
+                                                    ALLOWED_ATTR: [],
+                                                }),
+                                            }}
                                             dir="rtl"
                                         />
 

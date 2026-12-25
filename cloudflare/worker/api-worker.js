@@ -48,11 +48,36 @@ function jsonResponse(request, body, status = 200, extraHeaders = {}) {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
       ...corsHeaders(request),
       ...extraHeaders,
     },
   });
 }
+
+function isSafeHttpUrl(val) {
+  if (val === null || val === undefined || val === "") return true;
+  if (typeof val !== "string") return false;
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+const VALID_STATUSES = ["published", "draft", "archived", "all"];
+const DUMMY_PASSWORD_HASH =
+  "pbkdf2:100000:AAAAAAAAAAAAAAAAAAAAAA==:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
 function nowSql() {
   return new Date().toISOString().slice(0, 19).replace("T", " ");
@@ -111,7 +136,9 @@ async function issueToken(env, username) {
 async function verifyToken(env, token) {
   try {
     if (!token || !env.AUTH_SECRET) return false;
-    const [payloadPart, sigPart] = token.split(".");
+    const parts = token.split(".");
+    if (parts.length !== 2) return false;
+    const [payloadPart, sigPart] = parts;
     if (!payloadPart || !sigPart) return false;
     const key = await hmacKey(env.AUTH_SECRET);
     const ok = await crypto.subtle.verify(
@@ -220,35 +247,56 @@ async function handleLogin(request, env) {
   } catch {
     input = null;
   }
-  if (!input || !input.username || !input.password) {
+  if (
+    !input ||
+    typeof input.username !== "string" ||
+    typeof input.password !== "string" ||
+    !input.username.trim() ||
+    !input.password
+  ) {
     return jsonResponse(
       request,
       { error: "Username dan password wajib diisi" },
-      400
+      400,
+      { "Cache-Control": "no-store" }
     );
+  }
+  if (!env.AUTH_SECRET) {
+    console.error("AUTH_SECRET is not configured");
+    return jsonResponse(request, { error: "Server error" }, 500, {
+      "Cache-Control": "no-store",
+    });
   }
 
   const user = await env.DB.prepare(
     "SELECT * FROM admin_users WHERE username = ?"
   )
-    .bind(input.username)
+    .bind(input.username.trim())
     .first();
 
-  if (!user || !(await verifyPassword(input.password, user.password_hash))) {
+  const hashToCheck = user ? user.password_hash : DUMMY_PASSWORD_HASH;
+  const passwordValid = await verifyPassword(input.password, hashToCheck);
+  if (!user || !passwordValid) {
     await recordLoginFailure(env, ip, attempts);
     return jsonResponse(
       request,
       { error: "Username atau password salah" },
-      401
+      401,
+      { "Cache-Control": "no-store" }
     );
   }
 
   await clearLoginFailures(env, ip);
-  return jsonResponse(request, {
-    token: await issueToken(env, user.username),
-    username: user.username,
-    message: "Login berhasil",
-  });
+  return jsonResponse(
+    request,
+    {
+      token: await issueToken(env, user.username),
+      username: user.username,
+      message: "Login berhasil",
+    },
+    200,
+    { "Cache-Control": "no-store" }
+  );
 }
 
 function parseTags(post) {
@@ -306,17 +354,26 @@ async function handlePostsGet(request, env, url) {
   const status = url.searchParams.get("status") ?? "published";
   const search = url.searchParams.get("search");
 
+  if (!VALID_STATUSES.includes(status)) {
+    return jsonResponse(request, { error: "Invalid status filter" }, 400);
+  }
+
   const where = [];
   const params = [];
+  let isPrivateList = false;
   if (status === "published") {
     where.push("status = 'published'");
-  } else if (status === "all") {
-    if (!(await requireAuth(request, env))) {
-      return jsonResponse(request, { error: "Unauthorized" }, 401);
-    }
   } else {
-    where.push("status = ?");
-    params.push(status);
+    isPrivateList = true;
+    if (!(await requireAuth(request, env))) {
+      return jsonResponse(request, { error: "Unauthorized" }, 401, {
+        "Cache-Control": "no-store",
+      });
+    }
+    if (status !== "all") {
+      where.push("status = ?");
+      params.push(status);
+    }
   }
   if (category) {
     where.push("category = ?");
@@ -347,15 +404,20 @@ async function handlePostsGet(request, env, url) {
     .bind(...params, perPage, offset)
     .all();
 
-  return jsonResponse(request, {
-    posts: rows.results,
-    pagination: {
-      page,
-      per_page: perPage,
-      total,
-      total_pages: perPage > 0 ? Math.ceil(total / perPage) : 0,
+  return jsonResponse(
+    request,
+    {
+      posts: rows.results,
+      pagination: {
+        page,
+        per_page: perPage,
+        total,
+        total_pages: perPage > 0 ? Math.ceil(total / perPage) : 0,
+      },
     },
-  });
+    200,
+    isPrivateList ? { "Cache-Control": "no-store" } : {}
+  );
 }
 
 async function handlePostsPost(request, env) {
@@ -383,6 +445,16 @@ async function handlePostsPost(request, env) {
     .bind(slug)
     .first();
   if (check.c > 0) slug += "-" + Math.floor(Date.now() / 1000);
+
+  for (const urlField of ["featured_image_url", "photographer_url", "unsplash_url"]) {
+    if (!isSafeHttpUrl(input[urlField])) {
+      return jsonResponse(
+        request,
+        { error: `Invalid URL protocol for ${urlField}` },
+        400
+      );
+    }
+  }
 
   const status = input.status ?? "draft";
   const publishedAt =
@@ -448,6 +520,15 @@ async function handlePostsPut(request, env, url) {
   ];
   const fields = [];
   const params = [];
+  for (const urlField of ["featured_image_url", "photographer_url", "unsplash_url"]) {
+    if (input[urlField] !== undefined && !isSafeHttpUrl(input[urlField])) {
+      return jsonResponse(
+        request,
+        { error: `Invalid URL protocol for ${urlField}` },
+        400
+      );
+    }
+  }
   for (const field of allowed) {
     if (input[field] !== undefined) {
       fields.push(`${field} = ?`);
@@ -458,18 +539,7 @@ async function handlePostsPut(request, env, url) {
     fields.push("tags = ?");
     params.push(JSON.stringify(input.tags));
   }
-  if (input.title !== undefined) {
-    const newSlug = generateSlug(input.title);
-    const check = await env.DB.prepare(
-      "SELECT COUNT(*) AS c FROM posts WHERE slug = ? AND id != ?"
-    )
-      .bind(newSlug, id)
-      .first();
-    if (check.c === 0) {
-      fields.push("slug = ?");
-      params.push(newSlug);
-    }
-  }
+  // Keep slug immutable when title is edited so indexed URLs never break.
   if (input.status === "published") {
     const existing = await env.DB.prepare(
       "SELECT published_at FROM posts WHERE id = ?"
@@ -535,14 +605,13 @@ async function handleSitemap(env) {
     ["/sholat/", "0.7", "daily"],
     ["/hede/", "0.7", "weekly"],
     ["/amal/", "0.6", "weekly"],
-    ["/scanner/", "0.6", "weekly"],
     ["/blog/", "0.8", "daily"],
   ];
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
   xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
   for (const [loc, priority, changefreq] of staticPages) {
     xml += "  <url>\n";
-    xml += `    <loc>${baseUrl}${loc}</loc>\n`;
+    xml += `    <loc>${escapeXml(baseUrl + loc)}</loc>\n`;
     xml += `    <priority>${priority}</priority>\n`;
     xml += `    <changefreq>${changefreq}</changefreq>\n`;
     xml += "  </url>\n";
@@ -550,8 +619,8 @@ async function handleSitemap(env) {
   for (const post of rows.results) {
     const lastmod = String(post.updated_at).slice(0, 10);
     xml += "  <url>\n";
-    xml += `    <loc>${baseUrl}/blog/${post.slug}</loc>\n`;
-    xml += `    <lastmod>${lastmod}</lastmod>\n`;
+    xml += `    <loc>${escapeXml(`${baseUrl}/blog/${post.slug}`)}</loc>\n`;
+    xml += `    <lastmod>${escapeXml(lastmod)}</lastmod>\n`;
     xml += "    <priority>0.6</priority>\n";
     xml += "  </url>\n";
   }
@@ -599,9 +668,16 @@ export default {
         if (method === "POST") return handleLogin(request, env);
         if (method === "GET") {
           if (!(await requireAuth(request, env))) {
-            return jsonResponse(request, { error: "Unauthorized" }, 401);
+            return jsonResponse(request, { error: "Unauthorized" }, 401, {
+              "Cache-Control": "no-store",
+            });
           }
-          return jsonResponse(request, { valid: true, message: "Token valid" });
+          return jsonResponse(
+            request,
+            { valid: true, message: "Token valid" },
+            200,
+            { "Cache-Control": "no-store" }
+          );
         }
         return jsonResponse(request, { error: "Method not allowed" }, 405);
       }
@@ -614,11 +690,10 @@ export default {
       }
       return jsonResponse(request, { error: "Not found" }, 404);
     } catch (err) {
-      return jsonResponse(
-        request,
-        { error: "Server error", message: String(err?.message ?? err) },
-        500
-      );
+      console.error("API Worker error:", err);
+      return jsonResponse(request, { error: "Server error" }, 500, {
+        "Cache-Control": "no-store",
+      });
     }
   },
 };

@@ -12,45 +12,25 @@ export function useBlogPosts(params?: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (isBackground = false) => {
-    // Prevent background polling from appending duplicates when using infinite scroll
-    if (isBackground && params?.page && params.page > 1) return;
-
-    if (!isBackground) setLoading(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const data = await fetchPosts(params);
-      
-      if (!isBackground && params?.page && params.page > 1) {
-        setPosts(prev => {
-          const existingIds = new Set(prev.map(p => p.id));
-          const newPosts = data.posts.filter(p => !existingIds.has(p.id));
-          return [...prev, ...newPosts];
-        });
-      } else {
-        setPosts(data.posts);
-      }
-      
+      setPosts(data.posts);
       setPagination(data.pagination);
     } catch (e) {
-      if (!isBackground) setError(e instanceof Error ? e.message : 'Failed to load posts');
+      setError(e instanceof Error ? e.message : 'Gagal memuat artikel');
     } finally {
-      if (!isBackground) setLoading(false);
+      setLoading(false);
     }
   }, [params?.page, params?.per_page, params?.category, params?.search]);
 
-  useEffect(() => { 
-    load(); 
-    
-    // Auto-refresh every 30 seconds for background updates
-    const intervalId = setInterval(() => {
-      load(true);
-    }, 30000);
-    
-    return () => clearInterval(intervalId);
+  useEffect(() => {
+    load();
   }, [load]);
 
-  return { posts, pagination, loading, error, reload: () => load(false) };
+  return { posts, pagination, loading, error, reload: load };
 }
 
 export function useBlogPost(slug: string) {
@@ -60,12 +40,22 @@ export function useBlogPost(slug: string) {
 
   useEffect(() => {
     if (!slug) return;
+    let active = true;
     setLoading(true);
     setError(null);
     fetchPost(slug)
-      .then(setPost)
-      .catch(e => setError(e instanceof Error ? e.message : 'Post not found'))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (active) setPost(data);
+      })
+      .catch((e) => {
+        if (active) setError(e instanceof Error ? e.message : 'Artikel tidak ditemukan');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   return { post, loading, error };

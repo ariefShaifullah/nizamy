@@ -9,19 +9,36 @@
  * DELETE /api/posts.php?id=xxx → Delete post (auth required)
  */
 
-// Top-level error handler — ensures we ALWAYS return JSON, never empty HTML 500
+// Top-level error handler — ensures we ALWAYS return JSON without leaking internals
 set_error_handler(function ($severity, $message, $file, $line) {
+	if (!(error_reporting() & $severity)) {
+		return false;
+	}
+	error_log("posts.php error [$severity] $message in $file:$line");
 	header('Content-Type: application/json; charset=utf-8');
 	http_response_code(500);
-	echo json_encode(['error' => 'PHP error', 'message' => $message, 'file' => basename($file), 'line' => $line]);
+	echo json_encode(['error' => 'Server error']);
 	exit;
 });
 set_exception_handler(function ($e) {
+	error_log('posts.php exception: ' . $e->getMessage());
 	header('Content-Type: application/json; charset=utf-8');
 	http_response_code(500);
-	echo json_encode(['error' => 'Uncaught exception', 'message' => $e->getMessage(), 'file' => basename($e->getFile()), 'line' => $e->getLine()]);
+	echo json_encode(['error' => 'Server error']);
 	exit;
 });
+
+function isSafeHttpUrl($url): bool
+{
+	if ($url === null || $url === '') {
+		return true;
+	}
+	if (!is_string($url)) {
+		return false;
+	}
+	$scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+	return $scheme === 'https' || $scheme === 'http';
+}
 
 require_once __DIR__ . '/config.php';
 setCorsHeaders();
@@ -88,16 +105,23 @@ function handleGet($db)
 	$status = $_GET['status'] ?? 'published';
 	$search = $_GET['search'] ?? null;
 
+	$validStatuses = ['published', 'draft', 'archived', 'all'];
+	if (!in_array($status, $validStatuses, true)) {
+		jsonResponse(['error' => 'Invalid status filter'], 400);
+	}
+
 	$where = [];
 	$params = [];
 
 	if ($status === 'published') {
 		$where[] = "status = 'published'";
-	} elseif ($status === 'all') {
-		requireAuth();
 	} else {
-		$where[] = "status = ?";
-		$params[] = $status;
+		requireAuth();
+		header('Cache-Control: no-store');
+		if ($status !== 'all') {
+			$where[] = "status = ?";
+			$params[] = $status;
+		}
 	}
 	if ($category) {
 		$where[] = "category = ?";
@@ -157,6 +181,12 @@ function handlePost($db)
 	$check->execute([$slug]);
 	if ($check->fetchColumn() > 0)
 		$slug .= '-' . time();
+
+	foreach (['featured_image_url', 'photographer_url', 'unsplash_url'] as $urlField) {
+		if (!isSafeHttpUrl($input[$urlField] ?? null)) {
+			jsonResponse(['error' => "Invalid URL protocol for $urlField"], 400);
+		}
+	}
 
 	$status = $input['status'] ?? 'draft';
 	$publishedAt = $status === 'published' ? ($input['published_at'] ?? date('Y-m-d H:i:s')) : null;
@@ -223,6 +253,11 @@ function handlePut($db)
 		'reading_time'
 	];
 
+	foreach (['featured_image_url', 'photographer_url', 'unsplash_url'] as $urlField) {
+		if (array_key_exists($urlField, $input) && !isSafeHttpUrl($input[$urlField])) {
+			jsonResponse(['error' => "Invalid URL protocol for $urlField"], 400);
+		}
+	}
 	foreach ($allowed as $field) {
 		if (isset($input[$field])) {
 			$fields[] = "$field = ?";
@@ -234,21 +269,16 @@ function handlePut($db)
 		$params[] = json_encode($input['tags']);
 	}
 
-	if (isset($input['title'])) {
-		$newSlug = generateSlug($input['title']);
-		$check = $db->prepare("SELECT COUNT(*) FROM posts WHERE slug = ? AND id != ?");
-		$check->execute([$newSlug, $id]);
-		if ($check->fetchColumn() == 0) {
-			$fields[] = "slug = ?";
-			$params[] = $newSlug;
-		}
-	}
+	// Keep slug immutable on title edit so indexed URLs never break.
 
 	if (isset($input['status']) && $input['status'] === 'published') {
 		$existing = $db->prepare("SELECT published_at FROM posts WHERE id = ?");
 		$existing->execute([$id]);
 		$row = $existing->fetch();
-		if (!$row['published_at']) {
+		if (!$row) {
+			jsonResponse(['error' => 'Post not found'], 404);
+		}
+		if (empty($row['published_at'])) {
 			$fields[] = "published_at = ?";
 			$params[] = date('Y-m-d H:i:s');
 		}

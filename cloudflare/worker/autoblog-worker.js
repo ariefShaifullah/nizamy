@@ -15,7 +15,7 @@
  * if generate() is called internally with a scraped source.
  */
 
-const GEMINI_MODEL = "gemini-3.6-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const INTERNAL_LINKS = [
   [
@@ -409,8 +409,8 @@ async function getUnsplashImage(env, query) {
 
   const response = await fetch(
     "https://api.unsplash.com/search/photos?query=" +
-      encodeURIComponent(query) +
-      "&per_page=10&orientation=landscape",
+    encodeURIComponent(query) +
+    "&per_page=10&orientation=landscape",
     {
       headers: {
         Authorization: "Client-ID " + (env.UNSPLASH_KEY || ""),
@@ -439,7 +439,7 @@ async function getUnsplashImage(env, query) {
   if (photo.links && photo.links.download_location) {
     await fetch(photo.links.download_location, {
       headers: { Authorization: "Client-ID " + (env.UNSPLASH_KEY || "") },
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   return {

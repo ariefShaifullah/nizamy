@@ -18,7 +18,7 @@
  * fail-open on any storage error, matching the PHP file-based limiter.
  */
 
-const GEMINI_MODEL = "gemini-2.5-flash-lite";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_MAX_IMAGES = 4;
 const GEMINI_MAX_IMAGE_CHARS = 3000000; // ~2.2 MB decoded per image
 const GEMINI_RATE_LIMIT_PER_HOUR = 10; // analyses per IP per hour

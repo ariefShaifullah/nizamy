@@ -42,7 +42,7 @@ require_once __DIR__ . '/config.php';
 setCorsHeaders();
 
 // ─── Constants ───────────────────────────────────────────────────
-define('GEMINI_MODEL', 'gemini-2.5-flash-lite');
+define('GEMINI_MODEL', 'gemini-3.5-flash-lite');
 define('GEMINI_MAX_IMAGES', 4);
 define('GEMINI_MAX_IMAGE_CHARS', 3000000); // ~2.2 MB decoded per image
 define('GEMINI_RATE_LIMIT_PER_HOUR', 10); // analyses per IP per hour
@@ -219,21 +219,28 @@ function checkRateLimit(string $ip): bool
 {
 	try {
 		$dir = sys_get_temp_dir() . '/nizamy_gemini_rl';
-		if (!is_dir($dir) && !@mkdir($dir, 0700, true)) return true;
+		if (!is_dir($dir) && !@mkdir($dir, 0700, true))
+			return true;
 		$file = $dir . '/ratelimit.json';
 		$fp = @fopen($file, 'c+');
-		if ($fp === false) return true;
-		if (!flock($fp, LOCK_EX)) { fclose($fp); return true; }
+		if ($fp === false)
+			return true;
+		if (!flock($fp, LOCK_EX)) {
+			fclose($fp);
+			return true;
+		}
 
 		$raw = stream_get_contents($fp);
 		$store = ($raw !== '' && $raw !== false) ? json_decode($raw, true) : null;
-		if (!is_array($store)) $store = [];
+		if (!is_array($store))
+			$store = [];
 
 		$now = time();
 		$cutoff = $now - 3600;
 		foreach ($store as $key => $times) {
 			$store[$key] = array_values(array_filter((array) $times, fn($t) => $t > $cutoff));
-			if (empty($store[$key])) unset($store[$key]);
+			if (empty($store[$key]))
+				unset($store[$key]);
 		}
 
 		$times = $store[$ip] ?? [];

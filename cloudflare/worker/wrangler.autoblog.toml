@@ -10,12 +10,17 @@ name = "nizamy-autoblog"
 main = "autoblog-worker.js"
 compatibility_date = "2026-12-01"
 account_id = "5b109a5411a5dea5d8ac4e77764ba28f"
+workers_dev = false
+preview_urls = false
 
 [[d1_databases]]
 binding = "DB"
 database_name = "nizamy-db"
 database_id = "42e98d6b-1cba-4ffd-944f-9aa117b8e635"
 
-# Tue/Fri 09:14 Asia/Jakarta, matching the deleted cPanel cron.
+[observability.logs]
+enabled = true
+
+# Tue/Fri 09:14 Asia/Jakarta (Cloudflare cron: 1=Sun..7=Sat -> 3=Tue, 6=Fri).
 [triggers]
-crons = ["14 2 * * 2,5"]
+crons = ["14 2 * * 3,6"]
